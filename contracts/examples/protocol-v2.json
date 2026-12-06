@@ -1,0 +1,248 @@
+[
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "11111111-1111-4111-8111-111111111111",
+      "operation": "doctor",
+      "parameters": {}
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "11111111-1111-4111-8111-111111111111",
+      "ok": true,
+      "result": {
+        "scriptVersion": "0.4.0",
+        "schemaVersion": 2,
+        "executorReady": false,
+        "systemd": true,
+        "gitVersion": "git version 2.43.0",
+        "capabilities": {
+          "runStart": false,
+          "scheduleEnable": false
+        },
+        "executionMode": "production",
+        "productionReady": false,
+        "oneScriptVersion": "",
+        "gitsyncVersion": ""
+      },
+      "error": null
+    }
+  },
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "22222222-2222-4222-8222-222222222222",
+      "operation": "profile-list",
+      "parameters": {}
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "22222222-2222-4222-8222-222222222222",
+      "ok": true,
+      "result": {
+        "profiles": []
+      },
+      "error": null
+    }
+  },
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "33333333-3333-4333-8333-333333333333",
+      "operation": "profile-save",
+      "parameters": {
+        "profileId": null,
+        "name": "Основная конфигурация",
+        "connectionId": "ubuntu-main",
+        "source": {
+          "endpoint": "tcp://ubuntu.example.invalid/main",
+          "identity": "storage-main",
+          "platformVersion": "8.3.27.2074",
+          "credentialRef": "source-main"
+        },
+        "target": {
+          "remote": "https://gitlab.example.invalid/group/main.git",
+          "branch": "export-1c",
+          "credentialRef": "git-main"
+        },
+        "timeZone": "Europe/Moscow"
+      }
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "33333333-3333-4333-8333-333333333333",
+      "ok": true,
+      "result": {
+        "profile": {
+          "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "name": "Основная конфигурация",
+          "connectionId": "ubuntu-main",
+          "source": {
+            "endpoint": "tcp://ubuntu.example.invalid/main",
+            "identity": "storage-main",
+            "platformVersion": "8.3.27.2074",
+            "credentialRef": "source-main"
+          },
+          "target": {
+            "remote": "https://gitlab.example.invalid/group/main.git",
+            "branch": "export-1c",
+            "credentialRef": "git-main"
+          },
+          "timeZone": "Europe/Moscow",
+          "schedule": {
+            "enabled": false,
+            "interval": 60,
+            "unit": "minutes"
+          }
+        },
+        "state": {
+          "transferStarted": false,
+          "lastExportedVersion": 0,
+          "lastPublishedVersion": 0,
+          "lastExportedSha": null,
+          "lastPublishedSha": null,
+          "lastOperationId": null,
+          "status": "needsSetup"
+        }
+      },
+      "error": null
+    }
+  },
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "44444444-4444-4444-8444-444444444444",
+      "operation": "run-start",
+      "parameters": {
+        "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      }
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "44444444-4444-4444-8444-444444444444",
+      "ok": false,
+      "result": null,
+      "error": {
+        "code": "EXECUTOR_NOT_READY",
+        "message": "Исполнитель выгрузки ещё не установлен и не проверен.",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "55555555-5555-4555-8555-555555555555",
+      "operation": "run-status",
+      "parameters": {
+        "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "operationId": null
+      }
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "55555555-5555-4555-8555-555555555555",
+      "ok": true,
+      "result": {
+        "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "state": {
+          "transferStarted": false,
+          "lastExportedVersion": 0,
+          "lastPublishedVersion": 0,
+          "lastExportedSha": null,
+          "lastPublishedSha": null,
+          "lastOperationId": null,
+          "status": "needsSetup"
+        },
+        "operation": null,
+        "nextRunAt": null
+      },
+      "error": null
+    }
+  },
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "66666666-6666-4666-8666-666666666666",
+      "operation": "run-log",
+      "parameters": {
+        "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "cursor": 0,
+        "limit": 50
+      }
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "66666666-6666-4666-8666-666666666666",
+      "ok": true,
+      "result": {
+        "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "entries": [
+          {
+            "sequence": 1,
+            "time": "2026-11-28T09:00:00Z",
+            "code": "PROFILE_SAVED",
+            "message": "Настройки профиля сохранены.",
+            "operationId": null
+          }
+        ],
+        "nextCursor": 1,
+        "hasMore": false,
+        "truncated": false
+      },
+      "error": null
+    }
+  },
+  {
+    "request": {
+      "schemaVersion": 2,
+      "requestId": "77777777-7777-4777-8777-777777777777",
+      "operation": "schedule-set",
+      "parameters": {
+        "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "enabled": false,
+        "interval": 2,
+        "unit": "hours"
+      }
+    },
+    "response": {
+      "schemaVersion": 2,
+      "requestId": "77777777-7777-4777-8777-777777777777",
+      "ok": true,
+      "result": {
+        "profile": {
+          "profileId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "name": "Основная конфигурация",
+          "connectionId": "ubuntu-main",
+          "source": {
+            "endpoint": "tcp://ubuntu.example.invalid/main",
+            "identity": "storage-main",
+            "platformVersion": "8.3.27.2074",
+            "credentialRef": "source-main"
+          },
+          "target": {
+            "remote": "https://gitlab.example.invalid/group/main.git",
+            "branch": "export-1c",
+            "credentialRef": "git-main"
+          },
+          "timeZone": "Europe/Moscow",
+          "schedule": {
+            "enabled": false,
+            "interval": 2,
+            "unit": "hours"
+          }
+        },
+        "state": {
+          "transferStarted": false,
+          "lastExportedVersion": 0,
+          "lastPublishedVersion": 0,
+          "lastExportedSha": null,
+          "lastPublishedSha": null,
+          "lastOperationId": null,
+          "status": "needsSetup"
+        }
+      },
+      "error": null
+    }
+  }
+]

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="284" viewBox="0 0 1040 284" role="img" aria-labelledby="title description">
+  <title id="title">GitsyncDeck — путь от Windows-клиента до GitLab</title>
+  <desc id="description">Клиент WPF передаёт команды по SSH. На Ubuntu служба systemd запускает Конфигуратор, читает версии из хранилища 1С и публикует коммиты в GitLab. Таймер Ubuntu запускает выгрузку и при закрытом клиенте.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1l5 3-5 3" fill="none" stroke="#437078" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif}
+      .label{font-size:23px;font-weight:650;fill:#183c47}
+      .sub{font-size:15px;fill:#375966}
+      .meta{font-size:15px;font-weight:600;fill:#375966}
+      .connect{stroke:#437078;stroke-width:2;fill:none;marker-end:url(#arrow)}
+      .icon{stroke:#146760;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1038" height="282" rx="20" fill="#f3f7f7" stroke="#bfcfd0"/>
+  <g fill="#fff" stroke="#bed0d0" stroke-width="1.5">
+    <rect x="24" y="29" width="205" height="139" rx="13"/>
+    <rect x="266" y="29" width="166" height="139" rx="13"/>
+    <rect x="469" y="29" width="307" height="139" rx="13" fill="#e1f1ee" stroke="#77a6a2"/>
+    <rect x="813" y="29" width="203" height="139" rx="13"/>
+  </g>
+  <g class="icon">
+    <rect x="45" y="48" width="28" height="17" rx="2"/><path d="M59 65v5m-8 1h16"/>
+    <rect x="287" y="48" width="27" height="20" rx="2"/><path d="m292 54 4 4-4 4m8 0h8"/>
+    <rect x="491" y="48" width="28" height="8" rx="2"/><rect x="491" y="61" width="28" height="8" rx="2"/><path d="M495 52h1m-1 13h1m7-13h11m-11 13h11"/>
+    <circle cx="839" cy="50" r="3"/><circle cx="839" cy="68" r="3"/><circle cx="856" cy="51" r="3"/><path d="M839 53v12m0-4c8 0 17 0 17-7"/>
+  </g>
+  <text class="label" x="45" y="99">WPF</text>
+  <text class="sub" x="45" y="126">Профили и запуск</text>
+  <text class="sub" x="45" y="148">с Windows</text>
+  <text class="label" x="287" y="99">SSH</text>
+  <text class="sub" x="287" y="126">Команды</text>
+  <text class="sub" x="287" y="148">и статусы</text>
+  <text class="label" x="491" y="99">Ubuntu / systemd</text>
+  <text class="sub" x="491" y="126">Служба выгрузки и таймер</text>
+  <text class="sub" x="491" y="148">Конфигуратор 1С и Git</text>
+  <text class="label" x="834" y="99">GitLab</text>
+  <text class="sub" x="834" y="126">Отдельный коммит</text>
+  <text class="sub" x="834" y="148">для каждой версии</text>
+  <g class="connect"><path d="M230 99h29"/><path d="M433 99h29"/><path d="M777 99h29"/></g>
+  <rect x="469" y="211" width="307" height="49" rx="10" fill="#fff" stroke="#bed0d0"/>
+  <g class="icon"><ellipse cx="502" cy="227" rx="10" ry="3.5"/><path d="M492 227v14c0 4.5 20 4.5 20 0v-14m-20 7c0 4.5 20 4.5 20 0"/></g>
+  <text class="meta" x="526" y="241">Хранилище конфигурации 1С</text>
+  <path class="connect" d="M620 210v-35"/>
+  <text class="sub" x="633" y="195">версии и авторы</text>
+</svg>

@@ -1,0 +1,14 @@
+[Unit]
+Description=ProjZ credential socket
+
+[Socket]
+ListenStream=/run/projz-sync-vault.sock
+SocketUser=root
+SocketGroup=projz-sync
+SocketMode=0660
+Accept=yes
+TriggerLimitIntervalSec=0
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

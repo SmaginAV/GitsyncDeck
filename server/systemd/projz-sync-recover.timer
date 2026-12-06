@@ -1,0 +1,11 @@
+[Unit]
+Description=Recover ProjZ operations without a Windows connection
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=15s
+Unit=projz-sync-recover.service
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

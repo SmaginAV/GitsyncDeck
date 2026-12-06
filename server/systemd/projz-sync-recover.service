@@ -1,0 +1,15 @@
+[Unit]
+Description=Reconcile pending ProjZ operations
+After=network-online.target
+
+[Service]
+PrivateTmp=true
+Type=oneshot
+UMask=0077
+ExecStart=/usr/local/libexec/projz-sync-admin recover
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+# The dispatcher runs profile reconciliation as projz-sync. Its validated
+# schedule action installs only the corresponding root-owned timer drop-in.
+ReadWritePaths=/var/lib/projz-sync /var/log/projz-sync /etc/systemd/system

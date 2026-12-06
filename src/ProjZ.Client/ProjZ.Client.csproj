@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Version>0.6.2</Version>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/ProjZ.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/ProjZ.ico" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <Content Include="../../server/**/*.sh;../../server/**/*.os;../../server/**/*.tsv;../../server/**/*.jq;../../server/**/*.py;../../server/**/*.service;../../server/**/*.socket;../../server/**/*.timer;../../server/**/*.in;../../server/**/pre-push" Link="server/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../server/lib/platform-version.sh" LogicalName="ProjZ.PlatformVersion.sh" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../../.build/server-tools')">
+    <Content Include="../../.build/server-tools/OneScript-2.2.0-linux-x64.zip;../../.build/server-tools/gitsync-3.8.0.ospx" Link="server-tools/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../../.build/server-offline/ubuntu-24.04-amd64/manifest.tsv')">
+    <Content Include="../../.build/server-offline/ubuntu-24.04-amd64/*.deb;../../.build/server-offline/ubuntu-24.04-amd64/manifest.tsv;../../.build/server-offline/ubuntu-24.04-amd64/xvfb.tsv" Link="server-offline/ubuntu-24.04-amd64/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

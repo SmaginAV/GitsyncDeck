@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+# Compare the ref advertised for this exact push, not a previous ls-remote.
+# An ordinary push also checks this value at the server when updating the ref.
+reject() { printf '%s\n' PROJZ_REMOTE_CHANGED >&2; exit 1; }
+read -r local_ref local_sha remote_ref remote_sha || reject
+[[ "$local_sha" == "${PROJZ_EXPECTED_LOCAL:-}" && "$remote_ref" == "${PROJZ_EXPECTED_REF:-}" && "$remote_sha" == "${PROJZ_EXPECTED_REMOTE:-}" ]] || reject
+if read -r extra; then reject; fi

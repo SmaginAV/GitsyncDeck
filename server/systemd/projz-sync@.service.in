@@ -1,0 +1,16 @@
+[Unit]
+Description=Scheduled ProjZ export trigger for profile %i
+# Only the timer activates this unit. Manual runs start the same worker directly.
+Wants=projz-sync-worker@%i.service
+
+[Service]
+Type=oneshot
+User=projz-sync
+Group=projz-sync
+ExecStart=/usr/bin/true
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+

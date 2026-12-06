@@ -1,0 +1,543 @@
+<Window x:Class="ProjZ.Client.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ProjZ.Client"
+        Title="Выгрузка 1С в GitLab" Icon="Assets/ProjZ.ico" Width="1180" Height="900" MinWidth="510" MinHeight="380"
+        FontFamily="Segoe UI" FontSize="14" Background="#F2F5F7" Foreground="#1C3039" WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <ResourceDictionary Source="Styles/Workspace.xaml"/>
+    </Window.Resources>
+    <DockPanel>
+        <Border x:Name="HeaderPanel" DockPanel.Dock="Top" Background="#203741" Padding="20,10">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Image Source="Assets/ProjZ.ico" Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Выгрузка 1С в GitLab" FontSize="21" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Border Grid.Column="2" Background="#314B56" CornerRadius="12" Padding="9,3" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Margin="0,0,6,0">
+                            <Ellipse.Style><Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="#B8C6CC"/>
+                                <Style.Triggers><DataTrigger Binding="{Binding ConnectionStatus}" Value="Ubuntu подключена"><Setter Property="Fill" Value="#6DE0B5"/></DataTrigger></Style.Triggers>
+                            </Style></Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding ConnectionStatus}" MaxWidth="225" Foreground="#F6FAFA" FontSize="12" VerticalAlignment="Center" AutomationProperties.AutomationId="ConnectionStatus"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+        <Grid x:Name="WorkspaceGrid" Margin="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition x:Name="JournalRow" Height="106"/><RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition x:Name="ProfilesColumn" Width="207"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border x:Name="ProfilesPane" Grid.Row="1" CornerRadius="6" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,0,12,0" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ProfilesHeading" Grid.ColumnSpan="2" Text="Профили" FontSize="16" FontWeight="SemiBold" Margin="3,0,0,8"/>
+                    <Grid x:Name="CompactProfileSelector" Visibility="Collapsed" Margin="0,0,8,0">
+                        <ComboBox x:Name="CompactProfiles" ItemsSource="{Binding Profiles}" DisplayMemberPath="Profile.Name"
+                                  SelectedItem="{Binding SelectedItem, ElementName=ProfilesList, Mode=TwoWay}" IsEnabled="{Binding IsEnabled, ElementName=ProfilesList}"
+                                  AutomationProperties.Name="Профиль выгрузки" AutomationProperties.AutomationId="CompactProfiles"
+                                  ToolTip="Для работы с существующей выгрузкой выберите профиль. Для первого подключения к Ubuntu выбор необязателен."/>
+                        <TextBlock IsHitTestVisible="False" VerticalAlignment="Center" Margin="9,0,28,0" FontSize="13" Foreground="{StaticResource MutedBrush}">
+                            <TextBlock.Style><Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="Выберите профиль"/><Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedIndex, ElementName=CompactProfiles}" Value="-1"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding HasItems, ElementName=CompactProfiles}" Value="False"><Setter Property="Text" Value="Профилей пока нет"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style></TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <StackPanel x:Name="ProfileActions" Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Новый профиль" Click="NewProfile_Click" AutomationProperties.AutomationId="NewProfile"
+                                Background="{StaticResource TintBrush}" Foreground="{StaticResource AccentBrush}" BorderBrush="#AFD0C9"
+                                ToolTip="Создать отдельный профиль для хранилища и репозитория."/>
+                        <Button Click="Refresh_Click" AutomationProperties.AutomationId="Refresh" AutomationProperties.Name="Обновить" ToolTip="Обновить список профилей, состояние выгрузки и журнал."
+                                Margin="0,2" Padding="8,5" Style="{StaticResource QuietButton}">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Text="&#xE72C;"/>
+                        </Button>
+                    </StackPanel>
+                    <Grid x:Name="ProfileListArea" Grid.Row="2" Grid.ColumnSpan="2">
+                        <ListBox x:Name="ProfilesList" ItemsSource="{Binding Profiles}" SelectionChanged="Profiles_SelectionChanged" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.AutomationId="Profiles" AutomationProperties.Name="Профили"
+                                 ToolTip="Выберите профиль, чтобы открыть его настройки и журнал. Для подключения к серверу выбор необязателен.">
+                            <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Profile.Name}"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Tile" CornerRadius="4" Padding="8" Margin="0,1" Background="Transparent">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#F1F5F5"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="{StaticResource TintBrush}"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate></Setter.Value></Setter>
+                            </Style></ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate><DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Profile.Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Profile.Source.Endpoint}" ToolTip="{Binding Profile.Source.Endpoint}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Profile.Target.Remote}" ToolTip="{Binding Profile.Target.Remote}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Profile.Target.Branch}" FontSize="12" Foreground="{StaticResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="Профилей пока нет" IsHitTestVisible="False" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="3,6" VerticalAlignment="Top">
+                            <TextBlock.Style><Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers><DataTrigger Binding="{Binding HasItems, ElementName=ProfilesList}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            </Style></TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Grid>
+            </Border>
+            <DockPanel Grid.Row="1" Grid.Column="1">
+                <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,3,0,0">
+                    <Button x:Name="PreviousButton" Content="Назад" Click="PreviousStep_Click" IsEnabled="False" Style="{StaticResource QuietButton}"/>
+                    <Button x:Name="SaveProfileButton" Content="Сохранить профиль" Click="SaveProfile_Click" AutomationProperties.AutomationId="SaveProfile"/>
+                    <Button x:Name="NextButton" Content="Далее" Click="NextStep_Click" Margin="0,2"/>
+                </WrapPanel>
+                <TabControl x:Name="WizardTabs" SelectionChanged="WizardTabs_SelectionChanged" AutomationProperties.AutomationId="WizardSteps">
+                    <TabItem Header="Сервер">
+                        <ScrollViewer Style="{StaticResource PageSurface}">
+                            <StackPanel Style="{StaticResource PageStack}">
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Подключение по SSH" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock Text="С этого сервера Ubuntu выполняются выгрузки в GitLab." Style="{StaticResource SectionDescription}"/>
+                                        <local:FieldGrid>
+                                            <StackPanel>
+                                                <Label Content="Адрес Ubuntu" Target="{Binding ElementName=HostBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="HostBox" AutomationProperties.AutomationId="Host"
+                                                         ToolTip="Обязательное поле. Введите сетевое имя или IP-адрес Ubuntu, например sync.example.org. Клиент подключится к этому узлу по SSH."/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <Label Content="SSH-порт" Target="{Binding ElementName=PortBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="PortBox" Text="22" Width="100" HorizontalAlignment="Left" AutomationProperties.AutomationId="Port"
+                                                         ToolTip="Обязательное поле. Оставьте 22 для стандартного порта SSH или укажите порт сервера от 1 до 65535."/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <Label Content="Пользователь Ubuntu" Target="{Binding ElementName=UserBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="UserBox" AutomationProperties.AutomationId="User"
+                                                         ToolTip="Обязательное поле. Введите логин учётной записи Ubuntu для входа по SSH, например operator. При подготовке сервера этой записи понадобятся права sudo."/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <Label Target="{Binding ElementName=SecretBox}">
+                                                    <Label.Style>
+                                                        <Style TargetType="Label" BasedOn="{StaticResource FieldLabel}">
+                                                            <Setter Property="Content" Value="Пароль SSH"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsChecked, ElementName=UseKeyBox}" Value="True">
+                                                                    <Setter Property="Content" Value="Парольная фраза ключа"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Label.Style>
+                                                </Label>
+                                                <PasswordBox x:Name="SecretBox" AutomationProperties.AutomationId="SshSecret"
+                                                             ToolTip="При входе по паролю укажите пароль пользователя Ubuntu. При входе по ключу заполните поле только для ключа с парольной фразой. Секрет используется в текущем сеансе."/>
+                                            </StackPanel>
+                                        </local:FieldGrid>
+                                        <CheckBox x:Name="UseKeyBox" Content="Войти по SSH-ключу" Margin="0,10,0,2" AutomationProperties.AutomationId="UseKey"
+                                                  ToolTip="Необязательно. Включите, если для входа на Ubuntu вам выдан закрытый SSH-ключ. Затем выберите его файл на этом компьютере."/>
+                                        <StackPanel>
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChecked, ElementName=UseKeyBox}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <Label Content="Файл закрытого ключа" Target="{Binding ElementName=KeyPathBox}" Style="{StaticResource FieldLabel}"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <TextBox x:Name="KeyPathBox" AutomationProperties.AutomationId="KeyPath"
+                                                         ToolTip="Обязательно при входе по ключу. Укажите полный путь к закрытому SSH-ключу на вашем ПК, например C:\Keys\id_ed25519, или нажмите «Выбрать ключ…»."/>
+                                                <Button Grid.Column="1" Content="Выбрать ключ…" Click="ChooseKey_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
+                                                        ToolTip="Для входа по ключу выберите файл закрытого SSH-ключа на этом компьютере. Если путь уже заполнен, выбор необязателен."/>
+                                            </Grid>
+                                        </StackPanel>
+                                        <WrapPanel Margin="0,12,0,0">
+                                            <Button x:Name="ConnectButton" Content="Подключиться" Click="Connect_Click" AutomationProperties.AutomationId="Connect" Style="{StaticResource PrimaryButton}"/>
+                                            <Button Content="Отключиться" Click="Disconnect_Click" Style="{StaticResource QuietButton}"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Подготовка Ubuntu" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock Text="Устанавливает или обновляет службу выгрузки. Профили, расписания и история сохраняются." Style="{StaticResource SectionDescription}"/>
+                                        <Label Content="Папка OneScript и gitsync" Target="{Binding ElementName=ToolsBox}" Style="{StaticResource FieldLabel}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBox x:Name="ToolsBox" AutomationProperties.AutomationId="ToolsDirectory"
+                                                     ToolTip="Обязательно для подготовки сервера. Обычно подходит папка server-tools из поставки. Если пакеты перенесены, укажите папку Windows с архивами OneScript и gitsync."/>
+                                            <Button Grid.Column="1" Content="Выбрать папку…" Click="ChooseTools_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
+                                                    ToolTip="Необязательно, если путь уже верен. Откройте папку Windows с пакетами OneScript и gitsync для установки на Ubuntu."/>
+                                        </Grid>
+                                        <Label Content="Пароль для sudo" Target="{Binding ElementName=AdminSecretBox}" Style="{StaticResource FieldLabel}"/>
+                                        <PasswordBox x:Name="AdminSecretBox" AutomationProperties.AutomationId="AdminSecret"
+                                                     ToolTip="Нужен при подготовке сервера, если sudo запрашивает пароль пользователя Ubuntu. При входе под root или при беспарольном sudo оставьте пустым."/>
+                                        <Expander Header="Офлайн-комплект Ubuntu" Style="{StaticResource DetailGroup}" AutomationProperties.AutomationId="OfflinePackages">
+                                            <StackPanel>
+                                                <Label Content="Папка пакетов Ubuntu 24.04 amd64" Target="{Binding ElementName=OfflineDirectoryBox}" Style="{StaticResource FieldLabel}"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="OfflineDirectoryBox" AutomationProperties.AutomationId="OfflineDirectory"
+                                                             ToolTip="Нужна для установки недостающих пакетов без доступа к репозиториям APT. Выберите папку с manifest.tsv и файлами .deb из поставки. Пустое поле разрешает Ubuntu использовать настроенный APT."/>
+                                                    <Button Grid.Column="1" Content="Выбрать папку…" Click="ChooseOffline_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
+                                                            ToolTip="Используйте для офлайн-установки, если требуется изменить путь. Выберите папку с manifest.tsv для Ubuntu 24.04 amd64."/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Expander>
+                                        <Expander Header="Дистрибутив платформы 1С" Style="{StaticResource DetailGroup}" AutomationProperties.AutomationId="PlatformPackages">
+                                            <StackPanel>
+                                                <WrapPanel>
+                                                    <Button Content="Выбрать пакеты 1С…" Click="ChoosePlatform_Click" AutomationProperties.AutomationId="ChoosePlatform" Style="{StaticResource SecondaryButton}"
+                                                            ToolTip="Нужно, если платформу предстоит установить через клиент. Выберите пакеты .deb common, server и client одной версии 1С для amd64. При установленном Конфигураторе выбор необязателен."/>
+                                                    <Button x:Name="ClearPlatformButton" Content="Очистить выбор" Click="ClearPlatform_Click" IsEnabled="False" Style="{StaticResource QuietButton}"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="PlatformPackagesText" AutomationProperties.AutomationId="SelectedPlatformPackages" Style="{StaticResource FieldStatus}"/>
+                                                <CheckBox x:Name="InstallVirtualDisplayBox" Content="Подготовить резервный запуск 1С через Xvfb" IsChecked="True" Margin="0,6,0,2"
+                                                          AutomationProperties.AutomationId="InstallVirtualDisplay"
+                                                          ToolTip="Необязательно, включено по умолчанию. При подготовке сервера добавляет виртуальный дисплей Xvfb для запуска Конфигуратора без монитора."/>
+                                            </StackPanel>
+                                        </Expander>
+                                        <WrapPanel Margin="0,12,0,0">
+                                            <Button x:Name="PrepareButton" Content="Подготовить сервер" Click="Prepare_Click" AutomationProperties.AutomationId="Prepare" IsEnabled="False" Style="{StaticResource PrimaryButton}"/>
+                                            <Button x:Name="RollbackButton" Content="Откатить службу…" Click="Rollback_Click" AutomationProperties.AutomationId="RollbackServer" IsEnabled="False" Style="{StaticResource QuietButton}"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="DeploymentText" AutomationProperties.AutomationId="DeploymentStatus" Style="{StaticResource FieldStatus}"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Хранилище 1С">
+                        <ScrollViewer Style="{StaticResource PageSurface}">
+                            <StackPanel Style="{StaticResource PageStack}">
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Источник выгрузки" Style="{StaticResource SectionTitle}"/>
+                                        <local:FieldGrid>
+                                            <StackPanel>
+                                                <Label Content="Имя профиля" Target="{Binding ElementName=ProfileNameBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="ProfileNameBox" AutomationProperties.AutomationId="ProfileName"
+                                                         ToolTip="Обязательное поле. Введите название, по которому вы найдёте эту выгрузку в списке профилей, например «Учёт склада»."/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <Label Content="Имя расширения" Target="{Binding ElementName=ExtensionNameBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="ExtensionNameBox" AutomationProperties.AutomationId="ExtensionName" MaxLength="128"
+                                                         ToolTip="Обязательно для хранилища расширения. Введите внутреннее имя из Конфигуратора, например УчетСклада. Для внешнего расширения можно указать имя свободного от привязки расширения в базе сеанса. Для основной конфигурации оставьте пустым."/>
+                                            </StackPanel>
+                                        </local:FieldGrid>
+                                        <Label Content="Адрес хранилища 1С" Target="{Binding ElementName=SourceBox}" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="SourceBox" AutomationProperties.AutomationId="Source"
+                                                 ToolTip="Обязательное поле. Скопируйте адрес хранилища из Конфигуратора, например tcp://repo.example.org:1542/warehouse. Адрес должен открываться с Ubuntu. Поддерживаются tcp, http и https."/>
+                                        <Expander Header="Параметры источника" Style="{StaticResource DetailGroup}">
+                                            <StackPanel>
+                                                <Label Content="Идентификатор хранилища" Target="{Binding ElementName=IdentityBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="IdentityBox" AutomationProperties.AutomationId="SourceIdentity"
+                                                         ToolTip="Необязательно. По умолчанию клиент создаст идентификатор из адреса. Для профилей одного хранилища с разными адресами можно задать общее постоянное значение, например warehouse, чтобы согласовать их выгрузки."/>
+                                                <CheckBox x:Name="AutoPlatformBox" Content="Выбирать последнюю версию 1С на Ubuntu" IsChecked="True" Margin="0,10,0,2"
+                                                          Click="AutoPlatform_Click" AutomationProperties.AutomationId="AutoPlatform"
+                                                          ToolTip="Необязательно, включено по умолчанию. Служба использует последнюю установленную версию 8.3. Снимите отметку, чтобы задать конкретную версию."/>
+                                                <local:FieldGrid>
+                                                    <StackPanel>
+                                                        <Label Content="Версия платформы" Target="{Binding ElementName=PlatformBox}" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox x:Name="PlatformBox" IsReadOnly="{Binding IsChecked, ElementName=AutoPlatformBox}" AutomationProperties.AutomationId="PlatformVersion"
+                                                                 ToolTip="Обязательно при ручном выборе. Введите полную версию платформы на Ubuntu, например 8.3.27.2130. При автоматическом выборе поле показывает обнаруженную версию."/>
+                                                        <TextBlock x:Name="PlatformDetectionText" Style="{StaticResource FieldStatus}"/>
+                                                    </StackPanel>
+                                                    <StackPanel>
+                                                        <Label Content="Часовой пояс источника" Target="{Binding ElementName=TimeZoneBox}" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox x:Name="TimeZoneBox" AutomationProperties.AutomationId="SourceTimeZone"
+                                                                 ToolTip="Обязательное поле, обычно заполнено автоматически. Для верного времени коммитов укажите часовой пояс сервера хранилища в формате Europe/Moscow или Asia/Yekaterinburg."/>
+                                                        <Button Content="Подставить автоматически" Click="SuggestTimeZone_Click" HorizontalAlignment="Left" Style="{StaticResource QuietButton}"
+                                                                AutomationProperties.AutomationId="SuggestSourceTimeZone"
+                                                                ToolTip="Необязательно. Восстанавливает автоматический выбор по адресу хранилища и часовому поясу Ubuntu. Для удалённого хранилища по умолчанию подставляется Europe/Moscow."/>
+                                                    </StackPanel>
+                                                </local:FieldGrid>
+                                            </StackPanel>
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Доступ к хранилищу" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock Text="Учётная запись, с которой вы открываете это хранилище в Конфигураторе." Style="{StaticResource SectionDescription}"/>
+                                        <local:FieldGrid>
+                                            <StackPanel>
+                                                <Label Content="Пользователь хранилища 1С" Target="{Binding ElementName=SourceUserBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="SourceUserBox" MaxLength="256" AutomationProperties.AutomationId="SourceUser"
+                                                         ToolTip="Обязателен при сохранении доступа. Введите логин пользователя хранилища с правом читать его версии. Для проверки уже сохранённого доступа поле можно оставить пустым."/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <Label Content="Пароль хранилища 1С" Target="{Binding ElementName=SourcePasswordBox}" Style="{StaticResource FieldLabel}"/>
+                                                <PasswordBox x:Name="SourcePasswordBox" MaxLength="2048" AutomationProperties.AutomationId="SourcePassword"
+                                                             ToolTip="При сохранении доступа введите действующий пароль этого пользователя. Оставьте пустым только при входе без пароля. Проверка использует сохранённый пароль."/>
+                                            </StackPanel>
+                                        </local:FieldGrid>
+                                        <WrapPanel Margin="0,12,0,0">
+                                            <Button Content="Сохранить доступ к 1С" Click="SaveSourceAccess_Click" AutomationProperties.AutomationId="SaveSourceAccess" Style="{StaticResource PrimaryButton}"/>
+                                            <Button Content="Проверить доступ к 1С" Click="CheckSourceAccess_Click" AutomationProperties.AutomationId="CheckSourceAccess" Style="{StaticResource SecondaryButton}"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="SourceAccessText" AutomationProperties.AutomationId="SourceAccessStatus" Style="{StaticResource FieldStatus}"/>
+                                        <Expander x:Name="SessionDatabasePanel" Header="Лицензию выдаёт сервер 1С" Style="{StaticResource DetailGroup}">
+                                            <StackPanel>
+                                                <TextBlock Text="Укажите базу, в которой Конфигуратор откроет сеанс для получения лицензии. Версии читаются из хранилища профиля."
+                                                           Style="{StaticResource SectionDescription}"/>
+                                                <Label Content="Сервер и имя базы" Target="{Binding ElementName=SessionDatabaseBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="SessionDatabaseBox" MaxLength="512"
+                                                         ToolTip="Обязательно для получения лицензии через серверную базу. Введите сервер и имя базы через обратную косую черту, например srv1c\test. Для файлового режима этот раздел можно пропустить."/>
+                                                <local:FieldGrid>
+                                                    <StackPanel>
+                                                        <Label Content="Пользователь базы" Target="{Binding ElementName=SessionUserBox}" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox x:Name="SessionUserBox" MaxLength="256"
+                                                                 ToolTip="Нужен, если в базе заведены пользователи. Укажите пользователя информационной базы, который может открыть её в Конфигураторе. Для базы без пользователей оставьте пустым."/>
+                                                    </StackPanel>
+                                                    <StackPanel>
+                                                        <Label Content="Пароль пользователя базы" Target="{Binding ElementName=SessionPasswordBox}" Style="{StaticResource FieldLabel}"/>
+                                                        <PasswordBox x:Name="SessionPasswordBox" MaxLength="2048"
+                                                                     ToolTip="При первом сохранении введите пароль, если он задан в базе. При прежних адресе базы и пользователе пустое поле сохраняет имеющийся пароль."/>
+                                                    </StackPanel>
+                                                </local:FieldGrid>
+                                                <WrapPanel Margin="0,10,0,0">
+                                                    <Button Content="Сохранить подключение к базе" Click="SaveSessionDatabase_Click" Style="{StaticResource SecondaryButton}"/>
+                                                    <Button x:Name="ClearSessionDatabaseButton" Content="Отключить базу" IsEnabled="False" Click="ClearSessionDatabase_Click" Style="{StaticResource QuietButton}"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="SessionDatabaseStatus" Style="{StaticResource FieldStatus}"/>
+                                            </StackPanel>
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="GitLab">
+                        <ScrollViewer Style="{StaticResource PageSurface}">
+                            <StackPanel Style="{StaticResource PageStack}">
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Репозиторий" Style="{StaticResource SectionTitle}"/>
+                                        <Label Content="Адрес репозитория GitLab" Target="{Binding ElementName=RemoteBox}" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="RemoteBox" TextChanged="Remote_Changed" AutomationProperties.AutomationId="Remote"
+                                                 ToolTip="Обязательно. Вставьте адрес для клонирования, например https://git.example.org/team/project.git или ssh://git@git.example.org/team/project.git. По началу адреса клиент выберет способ входа."/>
+                                        <local:FieldGrid Style="{StaticResource FieldsPanel}">
+                                            <StackPanel>
+                                                <Label Content="Ветка" Target="{Binding ElementName=BranchBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="BranchBox" Text="export-1c" AutomationProperties.AutomationId="Branch"
+                                                         ToolTip="Обязательно. В эту ветку попадут версии хранилища. Оставьте export-1c для отдельной ветки или укажите точное имя существующей, например main. Для продолжения выберите ветку прежней выгрузки."/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <Label Content="Email бота" Target="{Binding ElementName=BotEmailBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="BotEmailBox" MaxLength="254" AutomationProperties.AutomationId="BotEmail"
+                                                         ToolTip="Для публикации от бота укажите полный email его учётной записи в GitLab. Служба запишет этот адрес в коммит, а автора 1С — в заголовок. Если такой режим не нужен, оставьте поле пустым."/>
+                                            </StackPanel>
+                                        </local:FieldGrid>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <StackPanel x:Name="GitHttpsPanel">
+                                            <TextBlock Text="Доступ по HTTPS" Style="{StaticResource SectionTitle}"/>
+                                            <local:FieldGrid Style="{StaticResource FieldsPanel}">
+                                                <StackPanel>
+                                                    <Label Content="Пользователь HTTPS" Target="{Binding ElementName=GitUserBox}" Style="{StaticResource FieldLabel}"/>
+                                                    <TextBox x:Name="GitUserBox" MaxLength="256" AutomationProperties.AutomationId="GitUser"
+                                                             ToolTip="Обязательно при первом сохранении и смене токена. Для проектного токена подойдёт имя projz. Если доступ уже сохранён и остаётся прежним, оставьте оба поля пустыми."/>
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <Label Content="Токен HTTPS" Target="{Binding ElementName=GitTokenBox}" Style="{StaticResource FieldLabel}"/>
+                                                    <PasswordBox x:Name="GitTokenBox" MaxLength="2048" AutomationProperties.AutomationId="GitToken"
+                                                                 ToolTip="Обязательно при первом сохранении и смене доступа. Вставьте токен с правом записи в репозиторий (write_repository) и укажите пользователя HTTPS. Для использования сохранённого токена оставьте оба поля пустыми."/>
+                                                </StackPanel>
+                                            </local:FieldGrid>
+                                            <Expander Header="Сертификат HTTPS" Style="{StaticResource DetailGroup}">
+                                                <StackPanel>
+                                                    <Button Content="Выбрать сертификат CA…" Click="ChooseCa_Click" AutomationProperties.AutomationId="ChooseGitCa"
+                                                            Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                                            ToolTip="Необязательно. Если Ubuntu не доверяет сертификату GitLab, выберите выданный вашей организацией файл CA в формате PEM до 16 КиБ. Затем сохраните доступ."/>
+                                                    <CheckBox x:Name="ClearGitCaBox" Content="Удалить свой CA при сохранении"
+                                                              ToolTip="Необязательно. Отметьте и сохраните доступ, чтобы удалить сертификат этого профиля и использовать доверенные сертификаты Ubuntu."/>
+                                                    <TextBlock x:Name="GitCaText" Style="{StaticResource FieldStatus}"/>
+                                                </StackPanel>
+                                            </Expander>
+                                        </StackPanel>
+                                        <StackPanel x:Name="GitSshPanel" Visibility="Collapsed">
+                                            <TextBlock Text="Доступ по SSH" Style="{StaticResource SectionTitle}"/>
+                                            <Button Content="Создать ключ на Ubuntu" Click="GenerateGitKey_Click" AutomationProperties.AutomationId="GenerateGitKey"
+                                                    Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                                    ToolTip="При первой настройке SSH создайте ключ для этого профиля. Добавьте открытый ключ в Deploy keys проекта GitLab с правом записи."/>
+                                            <Label Content="Открытый ключ" Target="{Binding ElementName=GitPublicKeyBox}" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="GitPublicKeyBox" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.AutomationId="GitPublicKey"
+                                                     ToolTip="Заполняется автоматически. Скопируйте всю строку в Deploy keys нужного проекта GitLab и разрешите запись. Закрытая часть ключа хранится на Ubuntu."/>
+                                            <Label Content="Отпечаток SSH-сервера GitLab" Target="{Binding ElementName=GitFingerprintBox}" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="GitFingerprintBox" MaxLength="50" AutomationProperties.AutomationId="GitFingerprint"
+                                                     ToolTip="Обязательно при настройке SSH. Вставьте проверенный отпечаток ключа сервера GitLab в формате SHA256:… из корпоративной документации или от администратора. Ubuntu сверит его при сохранении доступа."/>
+                                        </StackPanel>
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button Content="Сохранить доступ к GitLab" Click="SaveGitAccess_Click" AutomationProperties.AutomationId="SaveGitAccess"
+                                                    Style="{StaticResource PrimaryButton}" ToolTip="Сначала сохраните профиль с адресом проекта. Затем этой кнопкой сохраните выбранный способ доступа на Ubuntu."/>
+                                            <Button Content="Проверить доступ к GitLab" Click="CheckGitAccess_Click" AutomationProperties.AutomationId="CheckGitAccess"
+                                                    Style="{StaticResource SecondaryButton}" ToolTip="Проверить с Ubuntu доступ к репозиторию и наличие выбранной ветки."/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="GitAccessText" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="GitAccessStatus"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Расписание">
+                        <ScrollViewer Style="{StaticResource PageSurface}">
+                            <StackPanel Style="{StaticResource PageStack}">
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Автоматическая выгрузка" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock Text="Ubuntu выполняет выгрузку, даже когда клиент закрыт. Интервал действует для выбранного профиля."
+                                                   Style="{StaticResource SectionDescription}"/>
+                                        <CheckBox x:Name="ScheduleBox" Content="Запускать по расписанию" AutomationProperties.AutomationId="ScheduleEnabled"
+                                                  ToolTip="Необязательно. Включите для автоматической выгрузки на Ubuntu. Чтобы оставить только ручной запуск, снимите отметку и нажмите «Применить»."/>
+                                        <WrapPanel>
+                                            <StackPanel Width="107" Margin="0,0,12,0">
+                                                <Label Content="Интервал" Target="{Binding ElementName=IntervalBox}" Style="{StaticResource FieldLabel}"/>
+                                                <TextBox x:Name="IntervalBox" Text="60" AutomationProperties.AutomationId="Interval"
+                                                         ToolTip="Обязательно для сохранения расписания. Введите целое число от 1 до 525600 минут или от 1 до 8760 часов. Например, выберите 15 минут, чтобы проверять новые версии раз в четверть часа."/>
+                                            </StackPanel>
+                                            <StackPanel Width="145">
+                                                <Label Content="Единица времени" Target="{Binding ElementName=IntervalUnitBox}" Style="{StaticResource FieldLabel}"/>
+                                                <ComboBox x:Name="IntervalUnitBox" SelectedIndex="0" AutomationProperties.AutomationId="IntervalUnit"
+                                                          ToolTip="Обязательно. Выберите, в чём считать интервал между запусками. По умолчанию используются минуты.">
+                                                    <ComboBoxItem Content="минут"/><ComboBoxItem Content="часов"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                        </WrapPanel>
+                                        <Button Content="Применить" Click="Schedule_Click" AutomationProperties.AutomationId="ApplySchedule"
+                                                Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,12,0,4"
+                                                ToolTip="Сохранить интервал и включить или выключить расписание выбранного профиля на Ubuntu."/>
+                                        <TextBlock Text="{Binding NextRunText}" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="NextRun"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Проверка и запуск">
+                        <ScrollViewer Style="{StaticResource PageSurface}">
+                            <StackPanel Style="{StaticResource PageStack}">
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Рабочая выгрузка" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock x:Name="ReviewText" Style="{StaticResource SectionDescription}" AutomationProperties.AutomationId="ReviewSummary"/>
+                                        <TextBlock Text="{Binding ExecutionModeText}" TextWrapping="Wrap" AutomationProperties.AutomationId="ExecutionMode"/>
+                                        <Expander x:Name="HistoryExpander" Header="С какой версии начать" Style="{StaticResource DetailGroup}">
+                                            <StackPanel>
+                                                <TextBlock x:Name="HistoryContinuationText" Visibility="Collapsed" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="HistoryContinuation"/>
+                                                <StackPanel x:Name="HistorySetupPanel">
+                                                    <Label Content="Начало истории" Target="{Binding ElementName=HistoryModeBox}" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox x:Name="HistoryModeBox" SelectedIndex="0" AutomationProperties.AutomationId="HistoryMode"
+                                                              ToolTip="Режим задаётся один раз до первой выгрузки. По умолчанию перенос начинается с версии 1. Для готовой ветки выберите продолжение, для части истории — запуск с выбранной версии.">
+                                                        <ComboBoxItem Content="Новая выгрузка с первой версии"/>
+                                                        <ComboBoxItem Content="Продолжить существующую выгрузку"/>
+                                                        <ComboBoxItem Content="Начать с выбранной версии в новой ветке"/>
+                                                    </ComboBox>
+                                                    <local:FieldGrid Style="{StaticResource FieldsPanel}">
+                                                        <StackPanel>
+                                                            <Label Content="Номер версии" Target="{Binding ElementName=HistoryVersionBox}" Style="{StaticResource FieldLabel}"/>
+                                                            <TextBox x:Name="HistoryVersionBox" AutomationProperties.AutomationId="HistoryVersion" ToolTipService.ShowOnDisabled="True"
+                                                                     ToolTip="Для новой выгрузки с версии 1 оставьте пустым. Для продолжения можно указать последнюю версию в Git или оставить поле пустым для поиска по метаданным. Для старта с выбранной версии обязателен номер от 2.">
+                                                                <TextBox.Style>
+                                                                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding SelectedIndex, ElementName=HistoryModeBox}" Value="0">
+                                                                                <Setter Property="IsEnabled" Value="False"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBox.Style>
+                                                            </TextBox>
+                                                        </StackPanel>
+                                                        <StackPanel>
+                                                            <Label Content="Каталог исходников в Git" Target="{Binding ElementName=HistoryDirectoryBox}" Style="{StaticResource FieldLabel}"/>
+                                                            <TextBox x:Name="HistoryDirectoryBox" Text="source" AutomationProperties.AutomationId="HistoryDirectory"
+                                                                     ToolTip="Обязательно. Это путь внутри ветки GitLab. Оставьте source для отдельной папки, укажите точку для корня или путь вроде src/extension. При продолжении укажите каталог прежней выгрузки."/>
+                                                        </StackPanel>
+                                                    </local:FieldGrid>
+                                                    <WrapPanel Margin="0,6,0,0">
+                                                        <Button Content="Проверить начальную версию" Click="InspectHistory_Click" AutomationProperties.AutomationId="InspectHistory"
+                                                                Style="{StaticResource SecondaryButton}" ToolTip="Сверить выбранный режим и версию с историей хранилища и веткой GitLab."/>
+                                                        <Button x:Name="ConfirmHistoryButton" Content="Подтвердить начальную версию" Click="ConfirmHistory_Click"
+                                                                IsEnabled="False" AutomationProperties.AutomationId="ConfirmHistory" Style="{StaticResource SecondaryButton}"
+                                                                ToolTip="После проверки зафиксировать, с какой версии начнётся первая рабочая выгрузка."/>
+                                                    </WrapPanel>
+                                                    <TextBlock x:Name="HistoryStatusText" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="HistoryStatus"/>
+                                                </StackPanel>
+                                                <Button Content="Импорт авторов…" HorizontalAlignment="Left" Click="ImportAuthors_Click" AutomationProperties.AutomationId="ImportAuthors"
+                                                        Style="{StaticResource QuietButton}" ToolTip="Необязательно. Загрузить таблицу имён и адресов авторов 1С для новых коммитов этого профиля."/>
+                                                <StackPanel x:Name="AuthorsImportPanel" Visibility="Collapsed">
+                                                    <Label Content="JSON-файл с авторами" Target="{Binding ElementName=AuthorsFileBox}" Style="{StaticResource FieldLabel}"/>
+                                                    <TextBox x:Name="AuthorsFileBox" AutomationProperties.AutomationId="AuthorsFile" AllowDrop="True"
+                                                             PreviewDragOver="AuthorsFile_DragOver" PreviewDrop="AuthorsFile_Drop"
+                                                             ToolTip="Требуется только для импорта авторов. Перетащите один JSON-файл или вставьте полный путь к нему. Формат показан в authors-template.json из комплекта. Импорт заменяет таблицу этого профиля."/>
+                                                    <Button Content="Импортировать" Click="SaveAuthors_Click" HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveAuthors"
+                                                            Style="{StaticResource SecondaryButton}" ToolTip="Сохранить таблицу авторов из выбранного файла для новых коммитов профиля."/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Expander>
+                                        <Button x:Name="RunButton" Content="Выгрузить сейчас" Click="Run_Click" HorizontalAlignment="Left" AutomationProperties.AutomationId="Run"
+                                                Style="{StaticResource PrimaryButton}" Margin="0,8,0,4" IsEnabled="False"
+                                                ToolTip="Выгрузить новые версии хранилища и отправить их в указанную ветку GitLab. Следующий запуск по расписанию сохранит своё время."/>
+                                        <TextBlock Text="{Binding OperationText}" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="OperationStatus"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Пробная выгрузка" Style="{StaticResource SectionTitle}"/>
+                                        <Label Content="Версия хранилища 1С" Target="{Binding ElementName=TrialVersionBox}" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="TrialVersionBox" Width="140" HorizontalAlignment="Left" AutomationProperties.AutomationId="TrialVersion"
+                                                 ToolTip="Необязательно. Для пробы последней версии оставьте поле пустым. Чтобы проверить конкретную версию хранилища, введите её номер, например 1. После пробы клиент покажет число файлов и их объём."/>
+                                        <Button Content="Пробная выгрузка без отправки" Click="TrialExport_Click" HorizontalAlignment="Left" AutomationProperties.AutomationId="TrialExport"
+                                                Style="{StaticResource SecondaryButton}" Margin="0,8,0,4" ToolTip="Проверить выгрузку исходников выбранной версии во временный каталог на Ubuntu."/>
+                                        <TextBlock x:Name="TrialResultText" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="TrialResult"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource SectionCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Проверка подключений" Style="{StaticResource SectionTitle}"/>
+                                        <WrapPanel>
+                                            <Button Content="Самопроверка" Click="CheckBothAccess_Click" AutomationProperties.AutomationId="CheckBothAccess"
+                                                    Style="{StaticResource SecondaryButton}" ToolTip="Проверить службу Ubuntu, доступ к истории 1С и чтение репозитория GitLab."/>
+                                            <Button Content="Сохранить диагностику" Click="SaveDiagnostics_Click" AutomationProperties.AutomationId="SaveDiagnostics"
+                                                    Style="{StaticResource QuietButton}" ToolTip="Сохранить на этом компьютере отчёт с результатами проверок и версиями компонентов."/>
+                                            <Button Content="Открыть папку отчётов" Click="OpenDiagnosticsFolder_Click" AutomationProperties.AutomationId="OpenDiagnosticsFolder"
+                                                    Style="{StaticResource QuietButton}" ToolTip="Открыть в Проводнике папку с сохранёнными отчётами ProjZ."/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="SourceReviewText" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="SourceReview"/>
+                                        <TextBlock x:Name="GitReviewText" Style="{StaticResource FieldStatus}" AutomationProperties.AutomationId="GitReview"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+            <Border x:Name="JournalPanel" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10,5">
+                <DockPanel>
+                    <TextBlock Text="Журнал выбранного профиля" DockPanel.Dock="Top" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBox Text="{Binding JournalText, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="White" Foreground="{StaticResource MutedBrush}"
+                             FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" Padding="0,2" MinHeight="0" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Журнал выбранного профиля" AutomationProperties.AutomationId="Journal"
+                             ToolTip="Заполняется автоматически. Здесь можно прочитать и скопировать сообщения о работе выбранного профиля."/>
+                </DockPanel>
+            </Border>
+            <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Message}" TextWrapping="Wrap" FontSize="13" Margin="2,6,2,0" Foreground="{StaticResource MutedBrush}" AutomationProperties.AutomationId="Message"/>
+        </Grid>
+    </DockPanel>
+</Window>

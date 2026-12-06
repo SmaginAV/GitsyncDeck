@@ -1,0 +1,11 @@
+[Unit]
+Description=ProjZ periodic export profile %i
+
+[Timer]
+OnBootSec=10s
+OnUnitInactiveSec=1h
+Unit=projz-sync@%i.service
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

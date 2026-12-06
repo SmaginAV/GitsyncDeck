@@ -1,0 +1,20 @@
+[Unit]
+Description=Transform one ProjZ credential
+
+[Service]
+ExecStart=/usr/bin/python3 -IB /usr/local/libexec/projz-sync-vault serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+Environment=SYSTEMD_CREDENTIAL_SECRET=/etc/projz-sync/vault/credential.secret
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+InaccessiblePaths=-/var/lib/projz-sync
+UMask=0077
+LimitCORE=0
+RuntimeMaxSec=40s
