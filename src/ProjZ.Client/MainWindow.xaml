@@ -447,12 +447,13 @@
                                                         <ComboBoxItem Content="Новая выгрузка с первой версии"/>
                                                         <ComboBoxItem Content="Продолжить существующую выгрузку"/>
                                                         <ComboBoxItem Content="Начать с выбранной версии в новой ветке"/>
+                                                        <ComboBoxItem Content="Начать с выбранной версии в существующей ветке"/>
                                                     </ComboBox>
                                                     <local:FieldGrid Style="{StaticResource FieldsPanel}">
                                                         <StackPanel>
                                                             <Label Content="Номер версии" Target="{Binding ElementName=HistoryVersionBox}" Style="{StaticResource FieldLabel}"/>
                                                             <TextBox x:Name="HistoryVersionBox" AutomationProperties.AutomationId="HistoryVersion" ToolTipService.ShowOnDisabled="True"
-                                                                     ToolTip="Для новой выгрузки с версии 1 оставьте пустым. Для продолжения можно указать последнюю версию в Git или оставить поле пустым для поиска по метаданным. Для старта с выбранной версии обязателен номер от 2.">
+                                                                     ToolTip="Для продолжения со сверкой укажите последнюю версию в Git или оставьте поле пустым для поиска метки. При старте с выбранной версии введите первую версию для выгрузки. В существующей ветке допустим номер от 1, в новой — от 2.">
                                                                 <TextBox.Style>
                                                                     <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                                         <Style.Triggers>

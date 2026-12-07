@@ -484,7 +484,7 @@ public partial class MainWindow : Window
 
     private HistoryParameters HistoryInput(ProfileConfiguration saved)
     {
-        var mode = HistoryModeBox.SelectedIndex switch { 1 => "resume", 2 => "partial", _ => "full" };
+        var mode = HistoryModeBox.SelectedIndex switch { 1 => "resume", 2 => "partial", 3 => "append", _ => "full" };
         long version = 0;
         var text = HistoryVersionBox.Text.Trim();
         if (mode != "full" && text.Length > 0 &&
@@ -492,6 +492,8 @@ public partial class MainWindow : Window
             throw new RemoteException("INVALID_VERSION", "Введите положительный номер версии.");
         if (mode == "partial" && version < 2)
             throw new RemoteException("INVALID_VERSION", "Укажите версию от 2 для частичной выгрузки.");
+        if (mode == "append" && version == 0)
+            throw new RemoteException("INVALID_VERSION", "Введите первую версию, которую нужно добавить в ветку.");
         return new(saved.ProfileId, mode, version, HistoryDirectoryBox.Text.Trim());
     }
 
@@ -502,7 +504,7 @@ public partial class MainWindow : Window
         var input = HistoryInput(saved);
         if (_savedHistoryPlan is { } plan && _historyProfile == input.ProfileId &&
             plan.Mode == input.Mode && plan.Directory == input.Directory &&
-            (input.Mode == "full" || (input.Mode == "partial"
+            (input.Mode == "full" || (input.Mode is "partial" or "append"
                 ? input.Version == plan.FirstVersion : input.Version == 0 || input.Version == plan.BaselineVersion))) return;
         if (_savedHistoryPlan is null && input.Mode == "full" && input.Directory == "source") return;
         throw new RemoteException("HISTORY_CONFIRM_REQUIRED", "Проверьте и подтвердите начальную версию в настройках профиля.");
@@ -568,11 +570,11 @@ public partial class MainWindow : Window
         _historyProfile = id;
         _savedHistoryPlan = plan;
         if (plan is null) return;
-        HistoryModeBox.SelectedIndex = plan.Mode switch { "resume" => 1, "partial" => 2, _ => 0 };
+        HistoryModeBox.SelectedIndex = plan.Mode switch { "resume" => 1, "partial" => 2, "append" => 3, _ => 0 };
         HistoryVersionBox.Text = plan.Mode switch
         {
             "resume" => plan.BaselineVersion.ToString(CultureInfo.InvariantCulture),
-            "partial" => plan.FirstVersion.ToString(CultureInfo.InvariantCulture),
+            "partial" or "append" => plan.FirstVersion.ToString(CultureInfo.InvariantCulture),
             _ => ""
         };
         HistoryDirectoryBox.Text = plan.Directory;
@@ -592,6 +594,8 @@ public partial class MainWindow : Window
     private void UpdateHistoryContinuation()
     {
         var description = WorkspaceViewModel.HistoryContinuation(SelectedHistoryState());
+        if (description is null && _historyProfile == _selectedId && _savedHistoryPlan is { Mode: "append" } append)
+            description = $"Начальная версия сохранена. Следующая выгрузка добавит версию {append.FirstVersion} в выбранную ветку.";
         HistoryExpander.Header = description is null ? "С какой версии начать" : "Продолжение выгрузки";
         HistorySetupPanel.Visibility = description is null ? Visibility.Visible : Visibility.Collapsed;
         HistoryContinuationText.Visibility = description is null ? Visibility.Collapsed : Visibility.Visible;
@@ -607,6 +611,7 @@ public partial class MainWindow : Window
     private static string PlanDescription(HistoryPlan plan) => plan.Mode switch
     {
         "resume" => $"В Git подтверждена версия {plan.BaselineVersion} ({plan.BaselineSha}). Продолжить с {plan.FirstVersion}. Проверена вершина ветки.",
+        "append" => $"Первая версия для выгрузки — {plan.FirstVersion}. Новый коммит продолжит ветку с {plan.BaselineSha?[..8]}. Файлы в «{plan.Directory}» будут приведены к снимку выбранной версии. Предыдущие версии 1С не сверяются.",
         "partial" => $"Перенос начнётся с версии {plan.FirstVersion}. Более ранние версии останутся за пределами новой ветки.",
         _ => "Перенос начнётся с первой версии."
     };

@@ -66,9 +66,9 @@ history_workspace() {
 }
 
 history_plan() {
-    local mode=$1 requested=$2 expected=$3 raw='' method='' match count version_path marker_sha origin_sha changed parent_origin earliest
+    local mode=$1 requested=$2 expected=$3 raw='' method='' match='' version_path marker_sha origin_sha earliest
     history_remote_head || fail "$git_error"
-    if [[ "$mode" != resume ]]; then
+    if [[ "$mode" != resume && "$mode" != append ]]; then
         [[ -z "$remote_sha" ]] || fail GIT_BRANCH_EXISTS
         if [[ "$mode" == partial ]]; then
             jq -e --argjson n "$requested" 'any(.[]; .version==$n)' "$scratch/ordered.json" >/dev/null || fail SOURCE_VERSION_MISSING
@@ -94,45 +94,31 @@ history_plan() {
             jq -e --arg source "$source_id" --arg dir "$directory" --arg anchor "$source_anchor" \
                 '.format=="projz-origin-v1" and .sourceId==$source and .directory==$dir and .sourceAnchor==$anchor' <<<"$raw" >/dev/null || fail BASELINE_MISMATCH
             match=$(jq -er '.version | select(type=="number" and floor==. and .>=1 and .<=2147483647)' <<<"$raw") || fail BASELINE_MISMATCH
-            [[ "$requested" == 0 || "$requested" == "$match" ]] || fail BASELINE_MISMATCH
-            baseline_version=$match
             method=projz
         elif [[ -n "$version_path" ]]; then
             marker_sha=$(history_git rev-parse --verify "$baseline_sha:$version_path")
             match=$(history_read_small_blob "$marker_sha" | tr -d '\r\n' | sed -nE 's|^([^<]*<\?xml[^>]*>[[:space:]]*)?<VERSION>[[:space:]]*([1-9][0-9]{0,9})[[:space:]]*</VERSION>[[:space:]]*$|\2|p') || fail BASELINE_MISMATCH
-            [[ -n "$match" && "$match" -le 2147483647 && ( "$requested" == 0 || "$requested" == "$match" ) ]] || fail BASELINE_MISMATCH
-            baseline_version=$match
+            [[ -n "$match" && "$match" -le 2147483647 ]] || fail BASELINE_MISMATCH
             method=gitsyncVersion
         else
             [[ "$requested" != 0 ]] || fail BASELINE_VERSION_REQUIRED
             method=verifiedSnapshot
         fi
-        jq -e --argjson n "$baseline_version" 'any(.[]; .version==$n)' "$scratch/ordered.json" >/dev/null || fail SOURCE_VERSION_MISSING
-        # A merge or a change outside the selected
-        # configuration tree is not evidence of the last export.
-        count=$(history_git rev-list --parents -n 1 "$baseline_sha" | awk '{print NF}')
-        [[ "$count" -le 2 ]] || fail BASELINE_MISMATCH
-        if [[ "$count" == 2 && "$method" == projz ]]; then
-            parent_origin=$(history_git rev-parse --verify "$baseline_sha^:.projz/origin.json" 2>/dev/null || true)
-            [[ "$origin_sha" != "$parent_origin" ]] || fail BASELINE_MISMATCH
+        if [[ "$mode" == append ]]; then
+            # The tip is a Git parent; the operator makes no claim that its
+            # files match the source snapshot immediately before first_version.
+            [[ -z "$match" || "$requested" -gt "$match" ]] || fail SOURCE_ALREADY_PUBLISHED
+            [[ "$directory" == . || $(history_git cat-file -t "$baseline_sha:$directory" 2>/dev/null) == tree ]] || fail GIT_DIRECTORY_MISSING
+            jq -e --argjson n "$requested" 'any(.[]; .version==$n)' "$scratch/ordered.json" >/dev/null || fail SOURCE_VERSION_MISSING
+            method=selectedVersion
+            first_version=$requested
+            baseline_version=0
+        else
+            [[ -z "$match" || "$requested" == 0 || "$requested" == "$match" ]] || fail BASELINE_MISMATCH
+            baseline_version=${match:-$requested}
+            history_verify_existing_snapshot
+            first_version=$((baseline_version + 1))
         fi
-        if [[ "$count" == 2 && "$directory" != . ]]; then
-            history_git diff-tree --no-commit-id -r --name-only -z "$baseline_sha^" "$baseline_sha" >"$scratch/tip-paths"
-            # A metadata-free exporter can have made an empty commit.
-            while IFS= read -r -d '' changed; do
-                [[ "$changed" == "$directory/"* || "$changed" == "$version_path" ||
-                    ( "$method" == projz && "$changed" == .projz/origin.json ) ]] || fail BASELINE_MISMATCH
-            done <"$scratch/tip-paths"
-        fi
-        history_source_snapshot "$baseline_version" "$scratch/probe"
-        history_git_snapshot_tree "$scratch/probe"
-        history_baseline_matches "$baseline_sha" || fail BASELINE_MISMATCH
-        if [[ "$method" == projz ]]; then
-            [[ $(jq -r '.snapshotTree' <<<"$raw") == "$snapshot_tree" ]] || fail BASELINE_MISMATCH
-        elif [[ "$method" == verifiedSnapshot ]]; then
-            history_disambiguate_baseline
-        fi
-        first_version=$((baseline_version + 1))
         history_remote_head || fail "$git_error"
         [[ "$remote_sha" == "$baseline_sha" ]] || fail GIT_BRANCH_CHANGED
     fi
@@ -140,6 +126,35 @@ history_plan() {
         --argjson baseline "$baseline_version" --arg sha "$baseline_sha" --arg method "$method" --arg anchor "$source_anchor" \
         '{mode:$mode,directory:$dir,firstVersion:$first,baselineVersion:$baseline,
           baselineSha:(if $sha=="" then null else $sha end),method:$method,sourceAnchor:$anchor}')
+}
+
+history_verify_existing_snapshot() {
+    local count changed parent_origin
+    jq -e --argjson n "$baseline_version" 'any(.[]; .version==$n)' "$scratch/ordered.json" >/dev/null || fail SOURCE_VERSION_MISSING
+    # A merge or a change outside the selected
+    # configuration tree is not evidence of the last export.
+    count=$(history_git rev-list --parents -n 1 "$baseline_sha" | awk '{print NF}')
+    [[ "$count" -le 2 ]] || fail BASELINE_MISMATCH
+    if [[ "$count" == 2 && "$method" == projz ]]; then
+        parent_origin=$(history_git rev-parse --verify "$baseline_sha^:.projz/origin.json" 2>/dev/null || true)
+        [[ "$origin_sha" != "$parent_origin" ]] || fail BASELINE_MISMATCH
+    fi
+    if [[ "$count" == 2 && "$directory" != . ]]; then
+        history_git diff-tree --no-commit-id -r --name-only -z "$baseline_sha^" "$baseline_sha" >"$scratch/tip-paths"
+        # A metadata-free exporter can have made an empty commit.
+        while IFS= read -r -d '' changed; do
+            [[ "$changed" == "$directory/"* || "$changed" == "$version_path" ||
+                ( "$method" == projz && "$changed" == .projz/origin.json ) ]] || fail BASELINE_MISMATCH
+        done <"$scratch/tip-paths"
+    fi
+    history_source_snapshot "$baseline_version" "$scratch/probe"
+    history_git_snapshot_tree "$scratch/probe"
+    history_baseline_matches "$baseline_sha" || fail BASELINE_MISMATCH
+    if [[ "$method" == projz ]]; then
+        [[ $(jq -r '.snapshotTree' <<<"$raw") == "$snapshot_tree" ]] || fail BASELINE_MISMATCH
+    elif [[ "$method" == verifiedSnapshot ]]; then
+        history_disambiguate_baseline
+    fi
 }
 
 history_disambiguate_baseline() {

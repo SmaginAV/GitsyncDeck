@@ -53,7 +53,7 @@ history_control() {
     jobs_current_operation
     if jq -e '.status=="queued" or .status=="running" or .status=="interrupted"' <<<"$operation_doc" >/dev/null; then fail BUSY true; fi
     [[ $(jq -r '.schedule.enabled' <<<"$profile") == false ]] || fail HISTORY_DISABLE_SCHEDULE
-    [[ $(jq -r '.lastExportedVersion' <<<"$state") == 0 ]] || fail HISTORY_IMMUTABLE
+    jq -e '.lastExportedVersion==0 and .lastPublishedSha==null' <<<"$state" >/dev/null || fail HISTORY_IMMUTABLE
     mode=$(jq -r '.mode' <<<"$parameters")
     requested=$(jq -r '.version' <<<"$parameters")
     expected_sha=$(jq -r '.expectedSha // empty' <<<"$parameters")
@@ -77,7 +77,7 @@ history_control() {
     jobs_current_operation
     if jq -e '.status=="queued" or .status=="running" or .status=="interrupted"' <<<"$operation_doc" >/dev/null; then fail BUSY true; fi
     [[ $(jq -r '.schedule.enabled' <<<"$profile") == false ]] || fail HISTORY_DISABLE_SCHEDULE
-    [[ $(jq -r '.lastExportedVersion' <<<"$state") == 0 ]] || fail HISTORY_IMMUTABLE
+    jq -e '.lastExportedVersion==0 and .lastPublishedSha==null' <<<"$state" >/dev/null || fail HISTORY_IMMUTABLE
     state=$(jq -c --argjson plan "$plan" '.history=$plan
         | if $plan.baselineSha==null then . else
             .transferStarted=true | .lastExportedVersion=$plan.baselineVersion | .lastPublishedVersion=$plan.baselineVersion

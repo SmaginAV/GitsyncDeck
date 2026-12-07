@@ -43,6 +43,7 @@ elif $op == "history-inspect" or $op == "history-confirm" then
   and (.directory|directory) and (.version|integer(0;2147483647))
   and (if .mode=="full" then .version==0 and .expectedSha==null
        elif .mode=="partial" then .version>=2 and .expectedSha==null
+       elif .mode=="append" then .version>=1 and ($op!="history-confirm" or (.expectedSha|hex(40)))
        elif .mode=="resume" then (.expectedSha==null or (.expectedSha|hex(40)))
           and ($op!="history-confirm" or (.version>=1 and (.expectedSha|hex(40))))
        else false end)

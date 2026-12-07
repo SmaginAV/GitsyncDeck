@@ -101,10 +101,11 @@ public static class ProtocolCodec
                     history.Proof is not null && !IsLowerHex(history.Proof, 64) ||
                     history.Plan is { } plan &&
                     (plan.FirstVersion < 1 || plan.BaselineVersion < 0 ||
-                     plan.Mode is not ("full" or "partial" or "resume") ||
-                     (plan.Mode == "resume"
-                         ? plan.BaselineVersion < 1 || plan.BaselineVersion != plan.FirstVersion - 1 ||
-                           plan.BaselineSha is null || !IsLowerHex(plan.BaselineSha, 40)
+                     plan.Mode is not ("full" or "partial" or "resume" or "append") ||
+                     (plan.Mode is "resume" or "append"
+                         ? plan.BaselineSha is null || !IsLowerHex(plan.BaselineSha, 40) ||
+                           (plan.Mode == "append" ? plan.BaselineVersion != 0
+                               : plan.BaselineVersion < 1 || plan.BaselineVersion != plan.FirstVersion - 1)
                          : plan.BaselineVersion != 0 || plan.BaselineSha is not null ||
                            (plan.Mode == "full" ? plan.FirstVersion != 1 : plan.FirstVersion < 2))))
                     throw new ProtocolException("INVALID_RESPONSE");
