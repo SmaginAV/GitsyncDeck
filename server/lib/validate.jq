@@ -18,7 +18,7 @@ def schedule: (.enabled | type == "boolean") and (.unit == "minutes" or .unit ==
   and (.interval | integer(1;525600)) and (.unit != "hours" or .interval <= 8760);
 def hex($length): type=="string" and length==$length and test("^[0-9a-f]+$");
 def directory: . == "." or (type=="string" and length<=120 and
-  test("^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$"));
+  test("\\A[\\p{L}\\p{Nd}][\\p{L}\\p{M}\\p{Nd}._-]*(/[\\p{L}\\p{Nd}][\\p{L}\\p{M}\\p{Nd}._-]*)*\\z"));
 def author: exact(["name","email"]) and (.name!=null or .email!=null)
   and (.name==null or (.name|text(1;256) and test("\\S") and (test("[<>]")|not)))
   and (.email==null or (.email|email));

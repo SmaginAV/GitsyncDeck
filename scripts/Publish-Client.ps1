@@ -32,7 +32,10 @@ try {
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing $($tool.Key). See docs/build.md." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $tool.Value) { throw "Invalid checksum: $($tool.Key)" }
     }
-    $outputDirectory = Join-Path $projectRoot '.build\client\win-x64-0.6.2'
+    $project = [xml](Get-Content -LiteralPath (Join-Path $projectRoot 'src/ProjZ.Client/ProjZ.Client.csproj') -Raw)
+    $version = [string]$project.Project.PropertyGroup.Version
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected client version: $version" }
+    $outputDirectory = Join-Path $projectRoot ".build\client\win-x64-$version"
     $publishLock = Join-Path $projectRoot '.build\client\publish-packages.lock.json'
     New-Item -ItemType Directory -Path (Split-Path -Parent $publishLock) -Force | Out-Null
     dotnet restore src/ProjZ.Client/ProjZ.Client.csproj --runtime win-x64 --use-lock-file "-p:NuGetLockFilePath=$publishLock" --disable-build-servers -m:1
@@ -88,12 +91,8 @@ try {
     $files = @(Get-ChildItem -LiteralPath $outputDirectory -Recurse -File |
         Where-Object { $_.Extension -ne '.pdb' -and ($_.DirectoryName -ne $offline -or $approved.Contains($_.Name)) } |
         Select-Object -ExpandProperty FullName)
-    $archive = Join-Path $releaseDirectory 'ProjZ-0.6.2-win-x64.zip'
+    $archive = Join-Path $releaseDirectory "ProjZ-$version-win-x64.zip"
     Write-ReleaseArchive $archive $outputDirectory $files
     Write-Output $archive
     & (Join-Path $PSScriptRoot 'Publish-ClientInstaller.ps1')
-    $baseline = Join-Path $releaseDirectory 'ProjZ-0.6.1-win-x64.zip'
-    if (Test-Path -LiteralPath $baseline -PathType Leaf) {
-        & (Join-Path $PSScriptRoot 'Publish-ClientUpdate.ps1') -BaselineArchive $baseline -ReleaseArchive $archive
-    }
 } finally { Pop-Location }
