@@ -61,6 +61,15 @@ history_git_error() {
     if [[ "$action" == push ]]; then
         reason=$(history_git_push_policy)
         if [[ -n "$reason" ]]; then printf '%s' "$reason"; return; fi
+        if [[ "$code" == 124 ]]; then
+            printf GIT_PUSH_TIMEOUT; return
+        elif grep -Eiq '(HTTP(/[0-9.]+)?[[:space:]]+|returned error: )413([^0-9]|$)' "$scratch/git.err"; then
+            printf GIT_PUSH_SIZE; return
+        elif grep -Eiq '(HTTP(/[0-9.]+)?[[:space:]]+|returned error: )50[234]([^0-9]|$)' "$scratch/git.err"; then
+            printf GIT_PUSH_GATEWAY; return
+        elif grep -Eiq 'operation too slow' "$scratch/git.err"; then
+            printf GIT_PUSH_STALLED; return
+        fi
     fi
     if grep -Eiq 'Authentication failed|Permission denied \(publickey|HTTP.*(401|403)|error: (401|403)|requested URL returned error: (401|403)|could not read (Username|Password)' "$scratch/git.err"; then
         printf GIT_AUTH
@@ -81,12 +90,17 @@ history_git_error() {
 }
 
 history_git_network() {
-    local attempt code
+    local attempt code deadline=50s low_speed_seconds=30
+    # Sending a batch includes local pack compression and remote hook processing.
+    if [[ "$1" == push ]]; then
+        deadline=30m
+        low_speed_seconds=300
+    fi
     for attempt in 1 2 3; do
-        if timeout --kill-after=5s 50s git -C "$git_dir" -c core.hooksPath="$script_directory/hooks" -c gc.auto=0 \
+        if timeout --kill-after=5s "$deadline" git -C "$git_dir" -c core.hooksPath="$script_directory/hooks" -c gc.auto=0 \
             -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -c http.followRedirects=false \
             -c credential.helper= -c "credential.helper=$script_directory/lib/git-credential.sh" \
-            -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 \
+            -c http.lowSpeedLimit=1 -c http.lowSpeedTime="$low_speed_seconds" \
             "$@" >"$scratch/git.out" 2>"$scratch/git.err"; then
             git_error=
             return 0
@@ -300,13 +314,13 @@ history_push_tip() {
         history_git_network push --no-thin --porcelain -- "$remote" "$local_sha:$remote_ref" || push_error=$git_error
         unset PROJZ_EXPECTED_REMOTE PROJZ_EXPECTED_LOCAL PROJZ_EXPECTED_REF
         case "$push_error" in
-            ''|GIT_UNAVAILABLE|GIT_FAILED) ;; # Reconcile an ambiguous response with the remote ref.
+            ''|GIT_UNAVAILABLE|GIT_FAILED|GIT_PUSH_TIMEOUT|GIT_PUSH_STALLED|GIT_PUSH_GATEWAY|GIT_PUSH_SIZE) ;;
             *) fail "$push_error";;
         esac
         history_remote_head || fail "$git_error"
         [[ "$remote_sha" == "$local_sha" ]] && break
         [[ "$remote_sha" == "$stable_remote" ]] || fail GIT_BRANCH_CHANGED
-        [[ "$attempt" != 3 && "$push_error" == GIT_UNAVAILABLE ]] || fail "${push_error:-GIT_NOT_CONFIRMED}"
+        [[ "$attempt" != 3 && ( "$push_error" == GIT_UNAVAILABLE || "$push_error" == GIT_PUSH_GATEWAY ) ]] || fail "${push_error:-GIT_NOT_CONFIRMED}"
         sleep "$attempt"
     done
     [[ "$local_sha" == "$remote_sha" ]] || fail GIT_NOT_CONFIRMED
