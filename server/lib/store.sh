@@ -24,6 +24,23 @@ store_open() {
     jq -e '.schemaVersion == 1 and (.profiles|type=="object") and (.requests|type=="object")
         and (.profiles|to_entries|all((.key|test("^[0-9a-f-]{36}$")) and (.value|type=="string" and test("^[0-9a-f-]{36}$"))))' \
         <<<"$manifest" >/dev/null || fail STORAGE_ERROR
+    store_finish_deletions
+}
+
+# Tombstones and the invisible profile directory survive a power loss between
+# removing the manifest entry and finishing the filesystem cleanup.
+store_finish_deletions() {
+    [[ "$manifest" == *'"deletions"'* ]] || return 0
+    local removed path
+    while IFS= read -r removed; do
+        [[ "$removed" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || fail STORAGE_ERROR
+        jq -e --arg id "$removed" '.profiles|has($id)|not' <<<"$manifest" >/dev/null || fail STORAGE_ERROR
+        for path in "$store_root/profiles/$removed" "/dev/shm/projz-sync-$EUID-$removed"; do
+            if [[ -e "$path" || -L "$path" ]]; then find "$path" -xdev -depth -delete || fail STORAGE_ERROR; fi
+        done
+    done < <(jq -r '.deletions|keys[]' <<<"$manifest")
+    manifest=$(jq -c 'del(.deletions)' <<<"$manifest")
+    store_flush
 }
 
 store_load_profile() {
@@ -164,7 +181,7 @@ store_flush() {
     # Cleanup never changes an accepted response or the committed manifest.
     # Keep the current and previous revision; remove only our three JSON files,
     # never recurse into a working Git directory or a secret directory.
-    store_prune_revisions 2>/dev/null || true
+    if [[ -n ${changed_profile_id:-} ]]; then store_prune_revisions 2>/dev/null || true; fi
 }
 
 store_prune_revisions() {

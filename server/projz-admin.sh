@@ -35,6 +35,19 @@ case "$operation" in
         if [[ -f /opt/projz-sync/current/units/projz-sync-worker@.service ]]; then worker=projz-sync-worker; fi
         exec systemctl start --no-block "$worker@$1.service"
         ;;
+    remove-timer)
+        [[ $# == 1 ]] && uuid "$1" && profile_exists "$1" || exit 2
+        maintenance_lock -s || exit 3
+        unit="projz-sync@$1.timer"
+        directory="/etc/systemd/system/$unit.d"
+        [[ ! -L "$directory" ]] || exit 2
+        systemctl disable --now "$unit" >/dev/null
+        if [[ -f "$directory/interval.conf" ]]; then
+            rm -f -- "$directory/interval.conf"
+            rmdir --ignore-fail-on-non-empty -- "$directory"
+            systemctl daemon-reload
+        fi
+        ;;
     schedule)
         [[ $# == 3 ]] && uuid "$1" && profile_exists "$1" || exit 2
         maintenance_lock -s || exit 3

@@ -23,6 +23,7 @@ def author: exact(["name","email"]) and (.name!=null or .email!=null)
   and (.name==null or (.name|text(1;256) and test("\\S") and (test("[<>]")|not)))
   and (.email==null or (.email|email));
 def fingerprint: type=="string" and test("^SHA256:[A-Za-z0-9+/]{43}$");
+def authors: type=="object" and length<=500 and all(to_entries[]; (.key|text(1;256)) and (.value|author));
 .operation as $op | .parameters |
 if $op == "doctor" or $op == "profile-list" then exact([])
 elif $op == "profile-save" then
@@ -30,7 +31,15 @@ elif $op == "profile-save" then
   and (.profileId == null or (.profileId | uuid)) and (.name | text(1;240)) and (.name | test("\\S"))
   and (.connectionId | ref) and (.source | source) and (.target | target)
   and (.timeZone | text(1;128))
-elif $op == "run-start" then exact(["profileId"]) and (.profileId | uuid)
+elif $op == "profile-clone" then
+  (del(.gitUsername,.gitToken) | exact(["profileId","endpoint","remote","name","storageName","username","password","branch","authors"]))
+  and (.gitUsername==null or (.gitUsername|text(0;256) and test("^[^:[:space:]]*$")))
+  and (.gitToken==null or (.gitToken|text(0;4096)))
+  and (.profileId|uuid) and (.endpoint|text(1;1024)) and (.remote|text(1;1024))
+  and (.name|text(1;240) and test("\\S")) and (.branch|text(1;255))
+  and (.storageName|text(1;512) and test("\\S") and test("\\A[\\p{L}\\p{N}_. -]+\\z") and .!="." and .!="..")
+  and (.username|text(1;256) and test("\\S")) and (.password|text(0;4096)) and (.authors|authors)
+elif $op == "profile-delete" or $op == "run-start" then exact(["profileId"]) and (.profileId | uuid)
 elif $op == "run-status" then exact(["profileId","operationId"])
   and (.profileId | uuid) and (.operationId == null or (.operationId | uuid))
 elif $op == "run-log" then exact(["profileId","cursor","limit"])
@@ -49,8 +58,7 @@ elif $op == "history-inspect" or $op == "history-confirm" then
        else false end)
   and (if $op=="history-confirm" then (.proof|hex(64)) else .proof==null and .expectedSha==null end)
 elif $op == "history-authors" then exact(["profileId","authors"]) and (.profileId|uuid)
-  and (.authors|type=="object" and length<=500 and all(to_entries[];
-      (.key|text(1;256)) and (.value|author)))
+  and (.authors|authors)
 elif $op == "access-status" or $op == "access-database-read" then exact(["profileId"]) and (.profileId|uuid)
 elif $op == "access-database-save" then exact(["profileId","endpoint","address","username","password"]) and (.profileId|uuid)
   and (.endpoint|text(1;1024))

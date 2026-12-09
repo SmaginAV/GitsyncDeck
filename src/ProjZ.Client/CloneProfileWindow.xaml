@@ -1,0 +1,54 @@
+<Window x:Class="ProjZ.Client.CloneProfileWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ProjZ.Client"
+        Title="Новое хранилище и ветка" Icon="Assets/ProjZ.ico" Width="620" Height="690"
+        MinWidth="380" MinHeight="330" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="14" Background="#F2F5F7" UseLayoutRounding="True">
+    <Window.Resources><ResourceDictionary Source="Styles/Workspace.xaml"/></Window.Resources>
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock Name="Status" TextWrapping="Wrap" Foreground="#5F4432" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel HorizontalAlignment="Right">
+                <Button IsCancel="True" Content="Отмена"/>
+                <Button IsDefault="True" Style="{StaticResource PrimaryButton}" Click="Create_Click" Content="Создать профиль"/>
+            </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource SectionCard}">
+                <StackPanel>
+                    <TextBlock Text="Новое хранилище и ветка" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Name="TemplateInfo" Style="{StaticResource SectionDescription}"/>
+                    <Label Content="Имя нового профиля" Target="{Binding ElementName=ProfileName}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Name="ProfileName" MaxLength="240" ToolTip="Обязательно. Под этим именем профиль увидят операторы Ubuntu."/>
+                    <Label Content="Имя нового хранилища 1С" Target="{Binding ElementName=StorageName}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Name="StorageName" MaxLength="256" TextChanged="StorageChanged" ToolTip="Обязательно. Введите последнее имя в адресе хранилища. Сервер и родительский путь берутся из выбранного профиля."/>
+                    <TextBlock Name="EndpointPreview" Style="{StaticResource SectionDescription}"/>
+                    <local:FieldGrid Style="{StaticResource FieldsPanel}">
+                        <StackPanel><Label Content="Пользователь хранилища" Target="{Binding ElementName=StorageUser}" Style="{StaticResource FieldLabel}"/>
+                            <TextBox Name="StorageUser" MaxLength="256" ToolTip="Обязательно. Логин для чтения нового хранилища в Конфигураторе."/></StackPanel>
+                        <StackPanel><Label Content="Пароль хранилища" Target="{Binding ElementName=StoragePassword}" Style="{StaticResource FieldLabel}"/>
+                            <PasswordBox Name="StoragePassword" MaxLength="4096" ToolTip="Введите пароль пользователя нового хранилища. Оставьте пустым, если у него нет пароля."/></StackPanel>
+                    </local:FieldGrid>
+                    <Label Content="Новая ветка GitLab" Target="{Binding ElementName=BranchName}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Name="BranchName" MaxLength="255" ToolTip="Обязательно. Укажите свободное имя в том же репозитории. История начнётся с первой версии нового хранилища."/>
+                    <StackPanel Name="HttpsCredentials">
+                        <local:FieldGrid Style="{StaticResource FieldsPanel}">
+                            <StackPanel><Label Content="Пользователь GitLab" Target="{Binding ElementName=GitUsername}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Name="GitUsername" MaxLength="256" ToolTip="Необязательно. Заполните, чтобы заменить пользователя HTTPS в новом профиле. Пустое поле унаследует пользователя из выбранного профиля."/></StackPanel>
+                            <StackPanel><Label Content="Токен GitLab" Target="{Binding ElementName=GitToken}" Style="{StaticResource FieldLabel}"/>
+                                <PasswordBox Name="GitToken" MaxLength="4096" ToolTip="Необязательно. Введите токен для нового профиля или оставьте поле пустым, чтобы использовать сохранённый токен выбранного профиля."/></StackPanel>
+                        </local:FieldGrid>
+                        <TextBlock Text="Пустые поля доступа к GitLab наследуются из выбранного профиля." Style="{StaticResource SectionDescription}"/>
+                    </StackPanel>
+                    <Label Content="JSON-файл с авторами (необязательно)" Target="{Binding ElementName=AuthorsFileBox}" Style="{StaticResource FieldLabel}"/>
+                    <local:AuthorFileTextBox x:Name="AuthorsFileBox" Style="{StaticResource {x:Type TextBox}}"
+                        ToolTip="Перетащите файл JSON в это поле или вставьте полный путь. Формат показан в authors-template.json."/>
+                    <TextBlock Text="Перетащите файл сюда или вставьте полный путь." Style="{StaticResource SectionDescription}"/>
+                    <WrapPanel Margin="0,8,0,0"><Button Content="Импортировать авторов" Click="ImportAuthors_Click" ToolTip="Проверить файл и загрузить таблицу для нового профиля."/>
+                        <TextBlock Name="AuthorCount" Text="Таблица пуста" VerticalAlignment="Center"/></WrapPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

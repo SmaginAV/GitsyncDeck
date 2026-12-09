@@ -16,7 +16,7 @@ history_git_setup() {
     export GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 GIT_ASKPASS=/bin/false
     unset GIT_SSL_NO_VERIFY GIT_SSL_CAINFO GIT_SSH GIT_SSH_COMMAND GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS PROJZ_GIT_CREDENTIAL
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
-    history_git_credentials
+    "${1:-history_git_credentials}"
     [[ $(history_git rev-parse --show-object-format) == sha1 ]] || fail GIT_HISTORY
 }
 

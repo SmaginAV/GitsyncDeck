@@ -23,8 +23,8 @@ while IFS= read -r id; do
             # Keep the reservation locked until systemd accepts this exact start.
             jobs_dispatch start "$id" || printf 'Could not dispatch pending profile %s\n' "$id" >&2
         fi
-        store_close
         jobs_apply_schedule
+        store_close
         history_maintain_cache
     ) || true
 done <<<"$ids"

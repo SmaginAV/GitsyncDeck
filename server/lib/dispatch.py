@@ -13,7 +13,7 @@ def dispatch(channel):
                 channel.shutdown(socket.SHUT_WR)
                 return
             args = line[:-1].decode("ascii").split(" ")
-            if (args[0] == "start" and len(args) == 2 or
+            if (args[0] in ("start", "remove-timer") and len(args) == 2 or
                     args[0] == "schedule" and len(args) == 4):
                 # The root-owned helper validates the profile, arguments and
                 # maintenance state again, exactly as for a direct request.

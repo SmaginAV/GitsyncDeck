@@ -19,7 +19,7 @@ public sealed class ControlClient(IControlTransport transport)
             "source-trial" => TimeSpan.FromMinutes(95),
             "history-inspect" or "history-confirm" => TimeSpan.FromMinutes(55),
             "access-check" when request.Parameters is AccessCheckParameters { Kind: "source" } => TimeSpan.FromMinutes(55),
-            "access-check" => TimeSpan.FromMinutes(4),
+            "access-check" or "profile-clone" => TimeSpan.FromMinutes(4),
             "access-git-save" or "access-git-save-sealed" => TimeSpan.FromSeconds(75),
             _ => null
         };

@@ -17,7 +17,7 @@ virtual_display=false
 if [[ $# == 2 && $2 == --with-virtual-display ]]; then virtual_display=true; set -- "$1"; fi
 [[ $EUID == 0 && $# == 1 ]] || die ADMIN_REQUIRED
 operator=$1
-[[ "$operator" =~ ^[a-z_][a-z0-9_.-]{0,31}$ ]] || die INVALID_INSTALL_REQUEST
+[[ "$operator" =~ ^[A-Za-z_][A-Za-z0-9_.-]{0,31}$ ]] || die INVALID_INSTALL_REQUEST
 id "$operator" >/dev/null 2>&1 || die INVALID_OPERATOR
 staging=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # OS properties are read as data, never sourced from a supplied file.
@@ -97,7 +97,7 @@ fi
 install -d -o root -g root -m 0755 "$release/lib" "$release/hooks" "$release/units"
 for file in projz-control.sh projz-worker.sh projz-recover.sh lib/store.sh lib/jobs.sh lib/validate.jq \
     lib/history.sh lib/history-source.sh lib/history-git.sh lib/history-control.sh lib/git-credential.sh lib/git-ssh.sh \
-    lib/secrets.sh lib/access.sh lib/credential-vault.py lib/platform-version.sh lib/source-native-trial.sh lib/history-report.py lib/history-bot.py lib/history-cache.py hooks/pre-push; do
+    lib/secrets.sh lib/access.sh lib/profile-actions.sh lib/credential-vault.py lib/platform-version.sh lib/source-native-trial.sh lib/history-report.py lib/history-bot.py lib/history-cache.py hooks/pre-push; do
     [[ -f "$staging/$file" && ! -L "$staging/$file" ]] || die PACKAGE_INCOMPLETE
     install -o root -g root -m 0755 "$staging/$file" "$release/$file"
 done

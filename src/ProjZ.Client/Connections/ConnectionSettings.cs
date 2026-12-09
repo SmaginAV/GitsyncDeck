@@ -10,9 +10,10 @@ public sealed record ConnectionSettings(string Host, int Port, string User, bool
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(Host) || Host.Any(char.IsWhiteSpace) || Port is < 1 or > 65535 ||
-            !Regex.IsMatch(User, @"\A[a-z_][a-z0-9_.-]{0,31}\z") ||
             (Fingerprint is not null && !Regex.IsMatch(Fingerprint, "^SHA256:[A-Za-z0-9+/]{43}$")))
             throw new RemoteException("INVALID_CONNECTION", "Проверьте адрес, порт и имя пользователя Ubuntu.");
+        if (!Regex.IsMatch(User, @"\A[A-Za-z_][A-Za-z0-9_.-]{0,31}\z"))
+            throw new RemoteException("INVALID_CONNECTION", "Проверьте имя пользователя Ubuntu. Допустимы 1–32 символа: латинские буквы, цифры, точка, дефис и подчёркивание. Первый символ — буква или подчёркивание.");
         if (UseKey && !File.Exists(KeyPath)) throw new RemoteException("KEY_NOT_FOUND", "Выберите существующий SSH-ключ.");
     }
 }

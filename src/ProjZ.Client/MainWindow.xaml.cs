@@ -225,6 +225,8 @@ public partial class MainWindow : Window
     {
         var control = _control ?? throw new RemoteException("NO_CONNECTION", "Сначала подключитесь к Ubuntu.");
         var response = await control.SendAsync<TParameters, T>(request, _closing.Token);
+        if (response.Error?.Code == "UNKNOWN_OPERATION" && request.Operation is "profile-clone" or "profile-delete")
+            throw new RemoteException("UPDATE_REQUIRED", "Откройте «Сервер» → «Подготовить сервер», чтобы обновить управление профилями.");
         if (response.Error?.Code == "UNKNOWN_OPERATION" && request.Operation.EndsWith("-sealed", StringComparison.Ordinal))
             throw new RemoteException("UPDATE_REQUIRED", "Чтобы сохранить доступ в зашифрованном виде, нажмите «Сервер» → «Подготовить сервер».");
         if (response.Error is not null) throw new RemoteException(response.Error.Code, response.Error.Message);
@@ -354,6 +356,11 @@ public partial class MainWindow : Window
     private void NewProfile_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        ClearProfileEditor();
+    }
+
+    private void ClearProfileEditor()
+    {
         ProfilesList.SelectedItem = null; _selectedId = null;
         ProfileNameBox.Clear(); SourceBox.Clear(); RemoteBox.Clear(); IdentityBox.Clear(); BranchBox.Text = "export-1c";
         ExtensionNameBox.Clear();
@@ -374,7 +381,7 @@ public partial class MainWindow : Window
             await UiAsync(async () => { RememberProfile(id); await RefreshAccessAsync(id); await RefreshSelectedAsync(); });
     }
 
-    private void RememberProfile(Guid id)
+    private void RememberProfile(Guid? id)
     {
         if (_savedSettings is null || _savedSettings.LastProfileId == id) return;
         _savedSettings = _savedSettings with { LastProfileId = id };
@@ -481,6 +488,39 @@ public partial class MainWindow : Window
             throw new RemoteException("PROFILE_SAVE_REQUIRED", "Нажмите «Сохранить профиль», чтобы применить изменения.");
         return saved;
     }
+
+    private async void CloneProfile_Click(object sender, RoutedEventArgs e) => await UiAsync(async () =>
+    {
+        var source = RequireSavedProfile();
+        var dialog = new CloneProfileWindow(source, (values, requestId) =>
+            SendAsync<CloneProfileParameters, ProfileSnapshot>(ControlRequests.CloneProfile(values, requestId)), _closing.Token) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.Created is not { } created) return;
+        ResetAccess();
+        _selectedId = created.Profile.ProfileId;
+        await LoadProfilesAsync();
+        WizardTabs.SelectedIndex = 4;
+        _model.Message = $"Создан профиль «{created.Profile.Name}». Ветка {created.Profile.Target.Branch} появится при первой отправке.";
+    });
+
+    private async void DeleteProfile_Click(object sender, RoutedEventArgs e) => await UiAsync(async () =>
+    {
+        RequireConnectedServer();
+        if (ProfilesList.SelectedItem is not ProfileSnapshot selected) return;
+        var profile = selected.Profile;
+        var prompt = $"Удалить профиль «{profile.Name}» с Ubuntu для всех операторов?\n\n" +
+            $"Хранилище: {profile.Source.Endpoint}\nGitLab: {profile.Target.Remote}\nВетка: {profile.Target.Branch}\n\n" +
+            "Будут удалены расписание, сохранённые доступы, журнал и локальная копия Git, включая неотправленные коммиты. " +
+            "Хранилище 1С и опубликованная ветка сохранятся.";
+        if (MessageBox.Show(this, prompt, "Удалить профиль", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        var removed = await SendAsync<ProfileParameters, ProfileParameters>(ControlRequests.DeleteProfile(profile.ProfileId));
+        if (removed.ProfileId != profile.ProfileId) throw new ProtocolException("INVALID_RESPONSE");
+        _pendingStarts.Remove(removed.ProfileId);
+        ClearProfileEditor();
+        RememberProfile(null);
+        await LoadProfilesAsync();
+        _model.Message = $"Профиль «{profile.Name}» удалён с Ubuntu.";
+    });
 
     private HistoryParameters HistoryInput(ProfileConfiguration saved)
     {
@@ -622,25 +662,10 @@ public partial class MainWindow : Window
         AuthorsFileBox.Focus();
     }
 
-    private void AuthorsFile_DragOver(object sender, DragEventArgs e)
-    {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    private void AuthorsFile_Drop(object sender, DragEventArgs e)
-    {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths) AuthorsFileBox.Text = paths[0];
-        e.Handled = true;
-    }
-
     private async void SaveAuthors_Click(object sender, RoutedEventArgs e) => await UiAsync(async () =>
     {
         var id = _selectedId ?? throw new RemoteException("PROFILE_REQUIRED", "Сохраните и выберите профиль.");
-        var path = AuthorsFileBox.Text.Trim().Trim('"');
-        if (!Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase))
-            throw new RemoteException("AUTHORS_FILE", "Перетащите файл JSON с авторами или укажите его путь.");
-        var authors = await AuthorTable.ReadAsync(path, _closing.Token);
+        var authors = await AuthorTable.ReadAsync(AuthorsFileBox.Text, _closing.Token);
         await SendAsync<HistoryAuthorsParameters, ProfileSnapshot>(ControlRequests.SaveAuthors(new(id, authors)));
         AuthorsFileBox.Clear();
         AuthorsImportPanel.Visibility = Visibility.Collapsed;

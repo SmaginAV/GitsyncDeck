@@ -34,7 +34,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition x:Name="ProfilesColumn" Width="207"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border x:Name="ProfilesPane" Grid.Row="1" CornerRadius="6" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,0,12,0" Padding="10">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock x:Name="ProfilesHeading" Grid.ColumnSpan="2" Text="Профили" FontSize="16" FontWeight="SemiBold" Margin="3,0,0,8"/>
                     <Grid x:Name="CompactProfileSelector" Visibility="Collapsed" Margin="0,0,8,0">
@@ -94,6 +94,18 @@
                             </Style></TextBlock.Style>
                         </TextBlock>
                     </Grid>
+                    <Button Grid.Row="3" Grid.ColumnSpan="2" HorizontalAlignment="Left" Margin="0,6,0,0"
+                            Content="Удалить профиль" Click="DeleteProfile_Click" AutomationProperties.AutomationId="DeleteProfile"
+                            Foreground="#A03232" ToolTip="Удалить выбранный профиль и его данные на Ubuntu. Перед удалением появится подтверждение.">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedItem, ElementName=ProfilesList}" Value="{x:Null}"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=ProfilesList}" Value="False"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </Grid>
             </Border>
             <DockPanel Grid.Row="1" Grid.Column="1">
@@ -347,6 +359,16 @@
                                 </Border>
                                 <Border Style="{StaticResource SectionCard}">
                                     <StackPanel>
+                                        <WrapPanel Margin="0,0,0,8">
+                                            <WrapPanel.Style>
+                                                <Style TargetType="WrapPanel">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedItem, ElementName=ProfilesList}" Value="{x:Null}"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </WrapPanel.Style>
+                                            <Button Content="Создать новую ветку и подключить другое хранилище" Click="CloneProfile_Click" ToolTip="Создать профиль из сохранённых настроек выбранного. Ветка появится при первой отправке версий нового хранилища."/>
+                                        </WrapPanel>
                                         <StackPanel x:Name="GitHttpsPanel">
                                             <TextBlock Text="Доступ по HTTPS" Style="{StaticResource SectionTitle}"/>
                                             <local:FieldGrid Style="{StaticResource FieldsPanel}">
@@ -484,8 +506,8 @@
                                                         Style="{StaticResource QuietButton}" ToolTip="Необязательно. Загрузить таблицу имён и адресов авторов 1С для новых коммитов этого профиля."/>
                                                 <StackPanel x:Name="AuthorsImportPanel" Visibility="Collapsed">
                                                     <Label Content="JSON-файл с авторами" Target="{Binding ElementName=AuthorsFileBox}" Style="{StaticResource FieldLabel}"/>
-                                                    <TextBox x:Name="AuthorsFileBox" AutomationProperties.AutomationId="AuthorsFile" AllowDrop="True"
-                                                             PreviewDragOver="AuthorsFile_DragOver" PreviewDrop="AuthorsFile_Drop"
+                                                    <local:AuthorFileTextBox x:Name="AuthorsFileBox" AutomationProperties.AutomationId="AuthorsFile"
+                                                             Style="{StaticResource {x:Type TextBox}}"
                                                              ToolTip="Требуется только для импорта авторов. Перетащите один JSON-файл или вставьте полный путь к нему. Формат показан в authors-template.json из комплекта. Импорт заменяет таблицу этого профиля."/>
                                                     <Button Content="Импортировать" Click="SaveAuthors_Click" HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveAuthors"
                                                             Style="{StaticResource SecondaryButton}" ToolTip="Сохранить таблицу авторов из выбранного файла для новых коммитов профиля."/>

@@ -28,6 +28,7 @@ public sealed class ConnectionTests
     {
         var value = new ConnectionSettings("localhost", 22, "projz;id", false, "", null, "");
         (value with { User = "projz.ssh-qa" }).Validate();
+        (value with { User = "Demo.Operator" }).Validate();
         Assert.ThrowsExactly<RemoteException>(() => value.Validate());
         Assert.ThrowsExactly<RemoteException>(() => (value with { User = "projz.ssh-qa\n" }).Validate());
         Assert.ThrowsExactly<RemoteException>(() => (value with { User = "projz.ssh-qa/other" }).Validate());

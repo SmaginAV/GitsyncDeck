@@ -6,6 +6,11 @@ namespace ProjZ.Client.Protocol;
 public sealed record ControlRequest<T>(int SchemaVersion, Guid RequestId, string Operation, T Parameters);
 public sealed record EmptyParameters;
 public sealed record ProfileParameters(Guid ProfileId);
+public sealed record CloneProfileParameters(Guid ProfileId, string Endpoint, string Remote, string Name, string StorageName,
+    string Username, string Password, string Branch, Dictionary<string, GitAuthor> Authors, string? GitUsername = null, string? GitToken = null)
+{
+    public override string ToString() => nameof(CloneProfileParameters);
+}
 public sealed record RunStatusParameters(Guid ProfileId, Guid? OperationId = null);
 public sealed record RunLogParameters(Guid ProfileId, long Cursor = 0, int Limit = 50);
 public sealed record SourceSettings(string Endpoint, string Identity, string PlatformVersion, string CredentialRef,
@@ -59,6 +64,8 @@ public static class ControlRequests
 {
     public static ControlRequest<EmptyParameters> Doctor(Guid? requestId = null) => New("doctor", new EmptyParameters(), requestId);
     public static ControlRequest<EmptyParameters> ListProfiles(Guid? requestId = null) => New("profile-list", new EmptyParameters(), requestId);
+    public static ControlRequest<CloneProfileParameters> CloneProfile(CloneProfileParameters value, Guid requestId) => New("profile-clone", value, requestId);
+    public static ControlRequest<ProfileParameters> DeleteProfile(Guid id) => New("profile-delete", new ProfileParameters(id));
     public static ControlRequest<SaveProfileParameters> SaveProfile(SaveProfileParameters value, Guid? requestId = null) => New("profile-save", value, requestId);
     public static ControlRequest<ProfileParameters> StartRun(Guid profileId, Guid? requestId = null) => New("run-start", new ProfileParameters(profileId), requestId);
     public static ControlRequest<RunStatusParameters> RunStatus(Guid profileId, Guid? operationId = null) => New("run-status", new RunStatusParameters(profileId, operationId));

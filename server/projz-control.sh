@@ -23,6 +23,8 @@ control_fail() {
         UNKNOWN_OPERATION) message='Операция не поддерживается этой версией.';;
         INVALID_REQUEST) message='Проверьте обязательные поля и допустимые значения.';;
         PROFILE_NOT_FOUND) message='Профиль не найден. Обновите список профилей.';;
+        PROFILE_ACTIVE) message='Профиль сейчас используется. Дождитесь окончания операции и повторите удаление.';;
+        SAME_SOURCE) message='Введите имя другого хранилища 1С.';;
         TARGET_IN_USE) message='Эта ветка репозитория уже принадлежит другому профилю.';;
         BINDING_IMMUTABLE) message='После начала выгрузки создайте новый профиль для другого источника или назначения.';;
         REQUEST_ID_CONFLICT) message='Этот идентификатор запроса уже использован для других данных.';;
@@ -171,7 +173,7 @@ case "$operation" in
         operation=${operation%-sealed}
         request=$(jq -c --arg operation "$operation" '.operation=$operation' <<<"$request");;
 esac
-case "$operation" in doctor|profile-list|profile-save|run-start|run-status|run-log|schedule-set|history-read|history-inspect|history-confirm|history-authors|access-status|access-source-save|access-database-read|access-database-save|access-git-save|access-git-key|access-check|source-trial) ;; *) fail UNKNOWN_OPERATION;; esac
+case "$operation" in doctor|profile-list|profile-save|profile-clone|profile-delete|run-start|run-status|run-log|schedule-set|history-read|history-inspect|history-confirm|history-authors|access-status|access-source-save|access-database-read|access-database-save|access-git-save|access-git-key|access-check|source-trial) ;; *) fail UNKNOWN_OPERATION;; esac
 jq -e -f "$script_directory/lib/validate.jq" <<<"$request" >/dev/null 2>&1 || fail INVALID_REQUEST
 parameters=$(jq -c '.parameters' <<<"$request")
 
@@ -195,7 +197,7 @@ if [[ "$operation" == access-* ]]; then
     emit "$(response_for "$result")"
     exit 0
 fi
-request_digest=$(jq -Sc . <<<"$request" | sha256sum | cut -d' ' -f1)
+request_digest=$(jq -Sc 'if .operation=="profile-clone" then del(.parameters.password,.parameters.gitToken) else . end' <<<"$request" | sha256sum | cut -d' ' -f1)
 cached=$(jq -c --arg id "$candidate_id" '.requests[$id] // null' <<<"$manifest")
 if [[ "$cached" != null ]]; then
     [[ $(jq -r '.digest' <<<"$cached") == "$request_digest" ]] || fail REQUEST_ID_CONFLICT
@@ -204,14 +206,21 @@ if [[ "$cached" != null ]]; then
         store_load_profile "$id"
         if [[ "$operation" == run-start ]]; then jobs_ensure_started "$(jq -r '.response.result.operationId' <<<"$cached")"; else jobs_apply_schedule; fi
     fi
+    if [[ "$operation" == profile-clone ]] && jq -e '.response.ok' <<<"$cached" >/dev/null; then
+        id=$(jq -r '.response.result.profile.profileId' <<<"$cached"); store_load_profile "$id"; jobs_apply_schedule
+    fi
     emit "$(jq -c '.response' <<<"$cached")"
     exit 0
 fi
-if [[ "$operation" == profile-save || "$operation" == schedule-set || "$operation" == run-start || "$operation" == history-confirm || "$operation" == history-authors ]]; then
+if [[ "$operation" == profile-save || "$operation" == profile-clone || "$operation" == schedule-set || "$operation" == run-start || "$operation" == history-confirm || "$operation" == history-authors ]]; then
     [[ $(jq '.requests|length' <<<"$manifest") -lt 10000 ]] || fail LIMIT_EXCEEDED
 fi
 
 case "$operation" in
+    profile-clone|profile-delete)
+        source "$script_directory/lib/profile-actions.sh"
+        if [[ "$operation" == profile-clone ]]; then profile_clone; else profile_delete; fi
+        ;;
     doctor)
         systemd=false
         [[ $(cat /proc/1/comm) != systemd ]] || systemd=true
@@ -309,9 +318,10 @@ case "$operation" in
 esac
 response=$(response_for "$result")
 [[ $(printf %s "$response" | wc -c) -lt 262144 ]] || fail RESPONSE_TOO_LARGE
-if [[ "$operation" == profile-save || "$operation" == schedule-set || "$operation" == run-start || "$operation" == history-confirm || "$operation" == history-authors ]]; then
+if [[ "$operation" == profile-save || "$operation" == profile-clone || "$operation" == profile-delete || "$operation" == schedule-set || "$operation" == run-start || "$operation" == history-confirm || "$operation" == history-authors ]]; then
     store_commit "$response"
 fi
 if [[ "$operation" == run-start ]]; then jobs_ensure_started "$(jq -r '.operationId' <<<"$result")"; fi
-if [[ "$operation" == schedule-set ]]; then jobs_apply_schedule; fi
+if [[ "$operation" == schedule-set || "$operation" == profile-clone ]]; then jobs_apply_schedule; fi
+if [[ "$operation" == profile-delete ]]; then store_finish_deletions; fi
 emit "$response"

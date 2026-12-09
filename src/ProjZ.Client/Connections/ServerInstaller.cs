@@ -16,7 +16,7 @@ public sealed class ServerInstaller(SshSession session)
         "lib/store.sh", "lib/jobs.sh", "lib/validate.jq", "systemd/projz-sync@.service.in", "systemd/projz-sync@.timer.in", "systemd/projz-sync-worker@.service",
         "systemd/projz-sync-recover.service", "systemd/projz-sync-recover.timer", "gitsync-history.os",
         "lib/history.sh", "lib/history-control.sh", "lib/history-git.sh", "lib/history-source.sh",
-        "lib/git-credential.sh", "lib/git-ssh.sh", "lib/secrets.sh", "lib/access.sh", "lib/install-platform.sh",
+        "lib/git-credential.sh", "lib/git-ssh.sh", "lib/secrets.sh", "lib/access.sh", "lib/profile-actions.sh", "lib/install-platform.sh",
         "lib/credential-vault.py", "systemd/projz-sync-vault.socket", "systemd/projz-sync-vault@.service",
         "lib/install-offline.sh", "offline-ubuntu-24.04-amd64.tsv", "offline-xvfb-ubuntu-24.04-amd64.tsv", "lib/deployment.sh",
         "lib/platform-version.sh", "lib/source-native-trial.sh", "lib/history-report.py", "lib/history-bot.py", "lib/history-cache.py", "lib/dispatch.py", "hooks/pre-push"];

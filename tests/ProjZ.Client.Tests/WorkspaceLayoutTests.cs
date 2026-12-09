@@ -9,6 +9,25 @@ namespace ProjZ.Client.Tests;
 public sealed class WorkspaceLayoutTests
 {
     [TestMethod]
+    public void DeleteActionOccupiesTheFooterOfTheProfilesPane()
+    {
+        var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "layout", "MainWindow.xaml"));
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var delete = document.Descendants(wpf + "Button").Single(b => (string?)b.Attribute("Click") == "DeleteProfile_Click");
+        var panel = delete.Parent!;
+        Assert.AreEqual("ProfilesPane", (string?)panel.Parent?.Attribute(xaml + "Name"));
+        var rows = panel.Element(wpf + "Grid.RowDefinitions")!.Elements().ToArray();
+        var last = rows.Length - 1;
+        Assert.AreEqual(last, (int)delete.Attribute("Grid.Row")!);
+        Assert.AreEqual("*", (string?)rows[last - 1].Attribute("Height"));
+        Assert.AreEqual("Auto", (string?)rows[last].Attribute("Height"));
+        Assert.IsTrue(delete.Descendants(wpf + "DataTrigger").Any(t =>
+            (string?)t.Attribute("Binding") == "{Binding SelectedItem, ElementName=ProfilesList}" &&
+            (string?)t.Attribute("Value") == "{x:Null}"));
+    }
+
+    [TestMethod]
     public void AllTabFieldsAndFilePickersHaveGuidanceAndAccessibleLabels()
     {
         var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "layout", "MainWindow.xaml"));

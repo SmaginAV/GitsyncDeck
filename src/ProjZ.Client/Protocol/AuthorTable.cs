@@ -18,6 +18,9 @@ internal static class AuthorTable
 
     internal static async Task<Dictionary<string, GitAuthor>> ReadAsync(string path, CancellationToken token)
     {
+        path = path.Trim().Trim('"');
+        if (!string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase))
+            throw new RemoteException("AUTHORS_FILE", "Перетащите файл JSON с авторами или вставьте полный путь к нему.");
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
         if (stream.Length > 60_000) throw new RemoteException("AUTHORS_FILE", "JSON с авторами должен занимать не более 60 КБ.");
         var data = new byte[(int)stream.Length];
